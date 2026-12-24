@@ -37,6 +37,7 @@ export const InsurerDashboard: React.FC<InsurerDashboardProps> = ({ currentUser 
 
   const navItems = [
     { id: 'queue', label: 'Claims Queue', icon: ClipboardList },
+    { id: 'policies', label: 'Policy Intelligence', icon: BookOpen },
     { id: 'fraud', label: 'Fraud Reports', icon: ShieldAlert },
     { id: 'hospitals', label: 'Hospital Performance', icon: Building },
     { id: 'policies', label: 'Policy Comparison', icon: Scale },
@@ -159,6 +160,9 @@ export const InsurerDashboard: React.FC<InsurerDashboardProps> = ({ currentUser 
               <div className="p-6 rounded-lg border shadow-sm" style={{ borderColor: 'var(--border)', background: 'var(--bg-secondary)' }}>
                 <BlockchainVerification claims={claims} />
               </div>
+            )}
+            {currentView === 'policies' && (
+              <PolicyIntelligencePanel />
             )}
           </>
         )}

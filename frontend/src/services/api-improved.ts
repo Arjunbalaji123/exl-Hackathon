@@ -139,7 +139,7 @@ function createApiInstance(baseURL: string, name: string): AxiosInstance {
       // Build and throw APIError
       const statusCode = error.response?.status || 0;
       const message = error.message || `HTTP ${statusCode}`;
-      const detail = error.response?.data?.detail;
+      const detail = (error.response?.data as { detail?: string } | undefined)?.detail;
 
       debugLog(
         `[${name}] Error: ${statusCode} ${message}`,

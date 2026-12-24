@@ -31,10 +31,10 @@ export const Navbar: React.FC<NavbarProps> = ({ user, onLogout }) => {
   const navigate = useNavigate();
   const roleColor = ROLE_COLORS[user.user_type] ?? 'var(--accent-primary)';
 
-  const handleLogout = () => {
-    authService.logout();
+  const handleLogout = async () => {
+    await authService.logout();
     onLogout();
-    navigate('/', { replace: true });
+    navigate('/login', { replace: true });
   };
 
   return (

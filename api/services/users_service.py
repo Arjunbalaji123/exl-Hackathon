@@ -8,7 +8,7 @@ import logging
 import os
 import time
 import uuid
-from typing import Any, List, Optional
+from typing import Any, Dict, List, Optional
 
 from fastapi import HTTPException, status
 
@@ -50,10 +50,12 @@ def encode_jwt(payload: dict) -> str:
         logger.error("Cannot encode JWT: %s", exc)
         raise ValueError(f"JWT configuration error: {exc}") from exc
 
+    now = int(time.time())
     full_payload = {
         **payload,
-        "iat": int(time.time()),
-        "exp": int(time.time()) + JWT_EXPIRY_SECONDS,
+        "jti": uuid.uuid4().hex,
+        "iat": now,
+        "exp": now + JWT_EXPIRY_SECONDS,
     }
     header = {"alg": "HS256", "typ": "JWT"}
     header_json = json.dumps(header, separators=(",", ":"))
@@ -110,6 +112,11 @@ def decode_jwt(token: str) -> dict:
         # 3. Check expiry
         if payload.get("exp", 0) < time.time():
             logger.debug("JWT token has expired (exp: %s)", payload.get("exp"))
+            return {}
+
+        # 4. Check server-side revocation (logout invalidation)
+        if is_jti_revoked(payload.get("jti")):
+            logger.debug("JWT token has been revoked (logout).")
             return {}
 
         return payload
@@ -223,7 +230,23 @@ class UsersService:
         }
 
     def login(self, req: Any) -> dict:
-        user = self._db.fetch_user_by_email(req.email)
+        # 1. Validate requested login portal role strictly
+        raw_role = getattr(req, "user_type", None)
+        if not raw_role or not str(raw_role).strip():
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=GENERIC_AUTH_ERROR,
+            )
+        portal_role = str(raw_role).strip().lower()
+        if portal_role not in ALLOWED_ROLES:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=GENERIC_AUTH_ERROR,
+            )
+
+        # 2. Retrieve authoritative user record from database (case-insensitive email)
+        norm_email = str(req.email or "").strip().lower()
+        user = self._db.fetch_user_by_email(norm_email)
         if not user or not verify_password(req.password, user["password_hash"]):
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,

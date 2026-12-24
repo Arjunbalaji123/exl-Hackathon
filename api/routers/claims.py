@@ -235,4 +235,16 @@ def get_claim_details(
     current_user: dict = Depends(get_current_user),
     svc: ClaimsService = Depends(get_claims_service),
 ) -> dict:
-    return svc.fetch_claim_by_id(claim_id)
+    claim = svc.fetch_claim_by_id(claim_id)
+    role = current_user.get("user_type")
+    if role == "patient" and claim.get("patient_id") != current_user.get("user_id"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied.",
+        )
+    if role == "hospital" and claim.get("hospital_id") != current_user.get("user_id"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied.",
+        )
+    return claim

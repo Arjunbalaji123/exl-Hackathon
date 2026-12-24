@@ -1,0 +1,49 @@
+[
+  {
+    "claim_id": "CLM-DEMO-001",
+    "description": "Exceeds Apex USD 20,000 limit and missing prior auth",
+    "payer_name": "Apex Synthetic Health",
+    "procedure_name": "Joint Replacement",
+    "drg_code": "DRG-470",
+    "claimed_amount": 24500.0,
+    "currency": "USD",
+    "service_date": "2026-02-10",
+    "submission_date": "2026-03-05",
+    "prior_authorization_provided": false,
+    "submitted_documents": [
+      "Discharge Summary",
+      "Itemized Bill"
+    ]
+  },
+  {
+    "claim_id": "CLM-DEMO-002",
+    "description": "Compliant claim under Horizon USD 25,000 limit",
+    "payer_name": "Horizon Synthetic Care",
+    "procedure_name": "Joint Replacement",
+    "drg_code": "DRG-470",
+    "claimed_amount": 22000.0,
+    "currency": "USD",
+    "service_date": "2026-02-10",
+    "submission_date": "2026-03-15",
+    "prior_authorization_provided": true,
+    "submitted_documents": [
+      "Discharge Summary",
+      "Itemized Bill",
+      "Operative Report"
+    ]
+  },
+  {
+    "claim_id": "CLM-DEMO-003",
+    "description": "Explicitly excluded cosmetic procedure",
+    "payer_name": "Apex Synthetic Health",
+    "procedure_name": "Cosmetic Procedures",
+    "claimed_amount": 6000.0,
+    "currency": "USD",
+    "service_date": "2026-03-01",
+    "submission_date": "2026-03-10",
+    "prior_authorization_provided": false,
+    "submitted_documents": [
+      "Itemized Bill"
+    ]
+  }
+]

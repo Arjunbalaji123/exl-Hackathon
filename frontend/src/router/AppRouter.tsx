@@ -1,6 +1,5 @@
 import React from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
-import { authService } from '../services/api';
 import { LandingPage } from '../pages/LandingPage';
 import { Login } from '../pages/Login';
 import { PatientDashboard } from '../pages/PatientDashboard';
@@ -18,20 +17,19 @@ import { User } from '../types';
 interface ProtectedRouteProps {
   /** The role that is allowed to access this route. */
   allowedRole: User['user_type'];
+  currentUser: User | null;
   children: React.ReactNode;
 }
 
-const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ allowedRole, children }) => {
-  const user = authService.getCurrentUser();
-
-  if (!user) {
-    // Not authenticated → redirect to login, preserve intended destination
+const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ allowedRole, currentUser, children }) => {
+  if (!currentUser || !localStorage.getItem('token')) {
+    // Not authenticated → redirect to login
     return <Navigate to="/login" replace />;
   }
 
-  if (user.user_type !== allowedRole) {
-    // Wrong role → send to their own dashboard
-    return <Navigate to={`/dashboard/${user.user_type}`} replace />;
+  if (currentUser.user_type !== allowedRole) {
+    // Wrong role → send to their authoritative dashboard
+    return <Navigate to={`/dashboard/${currentUser.user_type}`} replace />;
   }
 
   return <>{children}</>;
@@ -42,11 +40,13 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ allowedRole, children }
 // Central route table. Import once into App.tsx.
 // ─────────────────────────────────────────────────────────────────────────────
 interface AppRouterProps {
+  /** Authoritative backend-verified user (null when unauthenticated). */
+  currentUser: User | null;
   /** Called when a user successfully logs in, so App can update its user state. */
   onLoginSuccess: () => void;
 }
 
-export const AppRouter: React.FC<AppRouterProps> = ({ onLoginSuccess }) => {
+export const AppRouter: React.FC<AppRouterProps> = ({ currentUser, onLoginSuccess }) => {
   return (
     <Routes>
       {/* ── Public Routes ── */}
@@ -60,32 +60,32 @@ export const AppRouter: React.FC<AppRouterProps> = ({ onLoginSuccess }) => {
       <Route
         path="/dashboard/patient"
         element={
-          <ProtectedRoute allowedRole="patient">
-            <PatientDashboard currentUser={authService.getCurrentUser()!} />
+          <ProtectedRoute allowedRole="patient" currentUser={currentUser}>
+            <PatientDashboard currentUser={currentUser!} />
           </ProtectedRoute>
         }
       />
       <Route
         path="/dashboard/hospital"
         element={
-          <ProtectedRoute allowedRole="hospital">
-            <HospitalDashboard currentUser={authService.getCurrentUser()!} />
+          <ProtectedRoute allowedRole="hospital" currentUser={currentUser}>
+            <HospitalDashboard currentUser={currentUser!} />
           </ProtectedRoute>
         }
       />
       <Route
         path="/dashboard/insurer"
         element={
-          <ProtectedRoute allowedRole="insurer">
-            <InsurerDashboard currentUser={authService.getCurrentUser()!} />
+          <ProtectedRoute allowedRole="insurer" currentUser={currentUser}>
+            <InsurerDashboard currentUser={currentUser!} />
           </ProtectedRoute>
         }
       />
       <Route
         path="/dashboard/admin"
         element={
-          <ProtectedRoute allowedRole="admin">
-            <AdminDashboard currentUser={authService.getCurrentUser()!} />
+          <ProtectedRoute allowedRole="admin" currentUser={currentUser}>
+            <AdminDashboard currentUser={currentUser!} />
           </ProtectedRoute>
         }
       />

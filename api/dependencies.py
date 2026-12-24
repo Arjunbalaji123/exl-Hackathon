@@ -71,7 +71,20 @@ def get_claims_service(request: Request) -> ClaimsService:
     return ClaimsService(
         db=request.app.state.db,
         ledger=request.app.state.ledger,
-        audit_logger=request.app.state.audit_logger
+        audit_logger=request.app.state.audit_logger,
+    )
+
+
+def get_mrf_service(request: Request) -> MRFService:
+    """Compose and return the Hospital MRF ingestion service."""
+    return MRFService(db=request.app.state.db)
+
+
+def get_policy_comparison_service(request: Request) -> PolicyComparisonService:
+    """Compose and return the Cross-Payer Policy Comparison service."""
+    return PolicyComparisonService(
+        db=request.app.state.db,
+        audit_logger=getattr(request.app.state, "audit_logger", None),
     )
 
 
@@ -90,21 +103,42 @@ def get_policy_comparison_service(request: Request) -> PolicyComparisonService:
 
 def get_current_user(
     cred: HTTPAuthorizationCredentials = Depends(security),
-    db: Database = Depends(get_db)
+    db: Database = Depends(get_db),
 ) -> dict:
-    """Validate bearer JWT token and return authenticated user details."""
+    """Validate bearer JWT token, DB existence, active state, and authoritative role."""
     payload = decode_jwt(cred.credentials)
-    if not payload or "user_id" not in payload:
+    if not payload or "user_id" not in payload or "user_type" not in payload:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid, expired, or malformed authentication credentials."
+            detail="Invalid, expired, or malformed authentication credentials.",
         )
-        
+
     user = db.fetch_user_by_id(payload["user_id"])
     if not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authenticated user no longer exists in database."
+            detail="Authenticated user no longer exists in database.",
         )
-        
+
+    if user.get("is_active", True) is False:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="Account is disabled."
+        )
+
+    # Reject stale or tampered tokens whose role claim differs from authoritative DB role
+    if (
+        str(payload["user_type"]).strip().lower()
+        != str(user["user_type"]).strip().lower()
+    ):
+        logger.warning(
+            "JWT role mismatch for user_id=%s (token=%s db=%s)",
+            user["user_id"],
+            payload["user_type"],
+            user["user_type"],
+        )
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid, expired, or malformed authentication credentials.",
+        )
+
     return user

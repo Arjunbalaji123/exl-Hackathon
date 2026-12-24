@@ -84,7 +84,8 @@ CREATE TABLE IF NOT EXISTS users (
     password_hash  VARCHAR(256) NOT NULL,
     user_type      VARCHAR(32)  NOT NULL,  -- patient | hospital | insurer | admin
     full_name      VARCHAR(256) NOT NULL,
-    is_verified    BOOLEAN      NOT NULL DEFAULT TRUE
+    is_verified    BOOLEAN      NOT NULL DEFAULT TRUE,
+    is_active      BOOLEAN      NOT NULL DEFAULT TRUE
 );
 
 -- ── Claims ─────────────────────────────────────────────────────────────────
@@ -417,8 +418,13 @@ class Database:
     def _init_schema(self) -> None:
         """Initialize database schema if not already present."""
         try:
+            from .policy_db import init_policy_schema
+
             with self._cursor() as cur:
                 cur.execute(_CREATE_TABLE_SQL)
+                cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE;")
+                cur.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_lower ON users (LOWER(email));")
+                init_policy_schema(cur)
             logger.debug("✅ Database schema initialized successfully")
         except Exception as exc:
             logger.error("Failed to initialize schema: %s", exc, exc_info=True)
@@ -677,21 +683,21 @@ class Database:
             return row is not None
 
     def fetch_user_by_email(self, email: str) -> Optional[dict]:
-        sql = "SELECT user_id, email, password_hash, user_type, full_name, is_verified FROM users WHERE email = %s;"
+        sql = "SELECT * FROM users WHERE LOWER(email) = LOWER(%s) LIMIT 1;"
         with self._cursor() as cur:
-            cur.execute(sql, (email,))
+            cur.execute(sql, (email.strip(),))
             row = cur.fetchone()
             return dict(row) if row else None
 
     def fetch_user_by_id(self, user_id: str) -> Optional[dict]:
-        sql = "SELECT user_id, email, password_hash, user_type, full_name, is_verified FROM users WHERE user_id = %s;"
+        sql = "SELECT * FROM users WHERE user_id = %s;"
         with self._cursor() as cur:
             cur.execute(sql, (user_id,))
             row = cur.fetchone()
             return dict(row) if row else None
 
     def fetch_all_users(self) -> List[dict]:
-        sql = "SELECT user_id, email, user_type, full_name, is_verified FROM users ORDER BY user_id ASC;"
+        sql = "SELECT user_id, email, user_type, full_name, is_verified, COALESCE(is_active, TRUE) AS is_active FROM users ORDER BY user_id ASC;"
         with self._cursor() as cur:
             cur.execute(sql)
             return [dict(r) for r in cur.fetchall()]

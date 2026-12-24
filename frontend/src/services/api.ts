@@ -50,12 +50,46 @@ const jwtErrorHandler = (error: any) => Promise.reject(error);
 api.interceptors.request.use(jwtInterceptor, jwtErrorHandler);
 ledgerApi.interceptors.request.use(jwtInterceptor, jwtErrorHandler);
 
+const clearSessionStorage = () => {
+  localStorage.removeItem('token');
+  localStorage.removeItem('user');
+};
+
+const handleUnauthorized = (error: any) => {
+  const status = error?.response?.status;
+  const reqUrl = String(error?.config?.url || '');
+  const isAuthAttempt = reqUrl.includes('/auth/login') || reqUrl.includes('/auth/register');
+  if (status === 401 && !isAuthAttempt) {
+    clearSessionStorage();
+    window.dispatchEvent(new CustomEvent('auth-expired'));
+  }
+  return Promise.reject(error);
+};
+
+api.interceptors.response.use((r) => r, handleUnauthorized);
+ledgerApi.interceptors.response.use((r) => r, handleUnauthorized);
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Auth Service
 // ─────────────────────────────────────────────────────────────────────────────
 export const authService = {
-  async login(email: string, password: string): Promise<{ success: boolean; token: string; user_id: string; email: string; user_type: User['user_type']; full_name: string; is_verified: boolean }> {
-    const res = await api.post('/auth/login', { email, password });
+  async login(
+    email: string,
+    password: string,
+    userType: User['user_type']
+  ): Promise<{ success: boolean; token: string; user_id: string; email: string; user_type: User['user_type']; full_name: string; is_verified: boolean }> {
+    // Never carry over a previous session during a new login attempt
+    clearSessionStorage();
+    const res = await api.post('/auth/login', {
+      email: email.trim(),
+      password,
+      user_type: userType,
+    });
+    // Only trust and store identity returned by the backend after strict verification
+    if (!res.data?.token || res.data?.user_type !== userType) {
+      clearSessionStorage();
+      throw new Error('Invalid credentials or access not permitted for this login portal.');
+    }
     localStorage.setItem('token', res.data.token);
     localStorage.setItem('user', JSON.stringify({
       user_id: res.data.user_id,
@@ -68,7 +102,8 @@ export const authService = {
   },
 
   async register(email: string, password: string, user_type: string, full_name: string): Promise<any> {
-    const res = await api.post('/auth/register', { email, password, user_type, full_name });
+    clearSessionStorage();
+    const res = await api.post('/auth/register', { email: email.trim(), password, user_type, full_name: full_name.trim() });
     localStorage.setItem('token', res.data.token);
     localStorage.setItem('user', JSON.stringify({
       user_id: res.data.user_id,
@@ -80,17 +115,51 @@ export const authService = {
     return res.data;
   },
 
-  logout() {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
+  async verifySession(): Promise<User | null> {
+    const token = localStorage.getItem('token');
+    if (!token) {
+      clearSessionStorage();
+      return null;
+    }
+    try {
+      const res = await api.get<User>('/auth/me');
+      const authoritativeUser: User = {
+        user_id: res.data.user_id,
+        email: res.data.email,
+        user_type: res.data.user_type,
+        full_name: res.data.full_name,
+        is_verified: res.data.is_verified,
+      };
+      // Overwrite any tampered localStorage role with authoritative DB record
+      localStorage.setItem('user', JSON.stringify(authoritativeUser));
+      return authoritativeUser;
+    } catch {
+      clearSessionStorage();
+      return null;
+    }
+  },
+
+  async logout() {
+    const token = localStorage.getItem('token');
+    try {
+      if (token) {
+        await api.post('/auth/logout', {});
+      }
+    } catch {
+      // Best-effort server-side revocation; always clear local session
+    } finally {
+      clearSessionStorage();
+    }
   },
 
   getCurrentUser(): User | null {
+    const token = localStorage.getItem('token');
     const userStr = localStorage.getItem('user');
-    if (!userStr) return null;
+    if (!token || !userStr) return null;
     try {
       return JSON.parse(userStr);
     } catch {
+      clearSessionStorage();
       return null;
     }
   },

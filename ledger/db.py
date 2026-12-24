@@ -278,8 +278,11 @@ class Database:
     def _init_schema(self) -> None:
         """Initialize database schema if not already present."""
         try:
+            from .policy_db import init_policy_schema
+
             with self._cursor() as cur:
                 cur.execute(_CREATE_TABLE_SQL)
+                init_policy_schema(cur)
             logger.debug("✅ Database schema initialized successfully")
         except Exception as exc:
             logger.error("Failed to initialize schema: %s", exc, exc_info=True)

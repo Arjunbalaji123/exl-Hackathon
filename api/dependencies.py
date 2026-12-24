@@ -14,6 +14,11 @@ from api.services.ledger_service import LedgerService
 from api.services.audit_service import AuditService
 from api.services.users_service import UsersService, decode_jwt
 from api.services.claims_service import ClaimsService
+from api.services.policy_service import PolicyService
+from api.services.clause_extraction_service import ClauseExtractionService
+from api.services.policy_review_service import PolicyReviewService
+from api.services.policy_comparison_service import PolicyComparisonService
+from api.services.policy_validation_service import PolicyValidationService
 
 logger = logging.getLogger(__name__)
 
@@ -70,6 +75,48 @@ def get_claims_service(request: Request) -> ClaimsService:
         db=request.app.state.db,
         ledger=request.app.state.ledger,
         audit_logger=request.app.state.audit_logger
+    )
+
+
+def get_policy_service(request: Request) -> PolicyService:
+    """Compose and return a PolicyService for this request."""
+    return PolicyService(
+        db=request.app.state.db,
+        audit_logger=request.app.state.audit_logger,
+        settings=getattr(request.app.state, "settings", None),
+    )
+
+
+def get_clause_extraction_service(request: Request) -> ClauseExtractionService:
+    """Compose and return a ClauseExtractionService for this request."""
+    return ClauseExtractionService(
+        db=request.app.state.db,
+        audit_logger=request.app.state.audit_logger,
+        settings=getattr(request.app.state, "settings", None),
+    )
+
+
+def get_policy_review_service(request: Request) -> PolicyReviewService:
+    """Compose and return a PolicyReviewService for this request."""
+    return PolicyReviewService(
+        db=request.app.state.db,
+        audit_logger=request.app.state.audit_logger,
+    )
+
+
+def get_policy_comparison_service(request: Request) -> PolicyComparisonService:
+    """Compose and return a PolicyComparisonService for this request."""
+    return PolicyComparisonService(
+        db=request.app.state.db,
+        audit_logger=request.app.state.audit_logger,
+    )
+
+
+def get_policy_validation_service(request: Request) -> PolicyValidationService:
+    """Compose and return a PolicyValidationService for this request."""
+    return PolicyValidationService(
+        db=request.app.state.db,
+        audit_logger=request.app.state.audit_logger,
     )
 
 

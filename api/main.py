@@ -50,6 +50,7 @@ from api.routers import claims as claims_router
 from api.routers import health as health_router
 from api.routers import ws as ws_router
 from api.routers import provider as provider_router
+from api.routers import policies as policies_router
 
 logger = logging.getLogger(__name__)
 
@@ -226,6 +227,9 @@ def create_app() -> FastAPI:
 
     # Third-Party Provider API (scoped under /api)
     app.include_router(provider_router.router, prefix="/api")
+
+    # Policy Intelligence & Document Extraction API (scoped under /api)
+    app.include_router(policies_router.router, prefix="/api")
 
     # WebSocket endpoint for real-time push notifications
     app.include_router(ws_router.router)

@@ -68,6 +68,23 @@ class Settings(BaseSettings):
     # How many seconds a background audit report is considered fresh
     audit_cache_ttl_seconds: int = 300  # 5 minutes
 
+    # ── Policy Intelligence & Document Extraction ─────────────────────────────
+    policy_storage_dir: str = "storage/policies"
+    policy_max_file_size_mb: int = 25
+    policy_ocr_enabled: bool = False
+    policy_ocr_dpi: int = 200
+    policy_ocr_min_chars: int = 40
+
+    # ── Policy Phase 3: Configurable LLM Extraction (optional) ────────────────
+    # If unset/empty, extraction runs cleanly using deterministic rules only.
+    policy_llm_provider: str = ""  # "" | "gemini" | "openai" | "anthropic"
+    policy_llm_api_key: str = ""
+    policy_llm_model: str = ""
+    policy_llm_timeout_seconds: int = 45
+    policy_llm_max_retries: int = 2
+    policy_llm_chunk_chars: int = 9000
+    policy_llm_allow_external_docs: bool = False  # explicit opt-in guard
+
     # ── Validators ────────────────────────────────────────────────────────────
 
     @field_validator("ledger_log_level")

@@ -2126,7 +2126,7 @@ textarea.form-input {
 
 .hero-header h1 {
   font-size: clamp(2rem, 4vw, 3rem);
-  fontWeight: 800;
+  font-weight: 800;
   color: var(--text-primary);
   margin-bottom: 0.5rem;
   letter-spacing: -0.02em;

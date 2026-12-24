@@ -32,6 +32,9 @@ frontend/.env.local
 
 # ── IDE ────────────────────────────────────────────────────────────────────
 .vscode/
+
+# ── Private uploaded policy documents ──────────────────────────────────────
+storage/
 .idea/
 *.swp
 *.swo

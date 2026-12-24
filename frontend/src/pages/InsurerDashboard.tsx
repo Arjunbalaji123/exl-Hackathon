@@ -5,15 +5,17 @@ import { ClaimDetailReview } from '../components/insurer/ClaimDetailReview';
 import { FraudReport } from '../components/insurer/FraudReport';
 import { BlockchainVerification } from '../components/insurer/BlockchainVerification';
 import { HospitalPerformanceReport } from '../components/insurer/HospitalPerformanceReport';
+import { PolicyIntelligencePanel } from '../components/policy/PolicyIntelligencePanel';
 import { Claim, User } from '../types';
 import {
   ClipboardList,
   ShieldAlert,
   Building,
   Layers,
+  BookOpen,
 } from 'lucide-react';
 
-type InsView = 'queue' | 'fraud' | 'hospitals' | 'blockchain';
+type InsView = 'queue' | 'fraud' | 'hospitals' | 'blockchain' | 'policies';
 
 interface InsurerDashboardProps {
   currentUser: User;
@@ -35,6 +37,7 @@ export const InsurerDashboard: React.FC<InsurerDashboardProps> = ({ currentUser 
 
   const navItems = [
     { id: 'queue', label: 'Claims Queue', icon: ClipboardList },
+    { id: 'policies', label: 'Policy Intelligence', icon: BookOpen },
     { id: 'fraud', label: 'Fraud Reports', icon: ShieldAlert },
     { id: 'hospitals', label: 'Hospital Performance', icon: Building },
     { id: 'blockchain', label: 'Blockchain Verification', icon: Layers },
@@ -151,6 +154,9 @@ export const InsurerDashboard: React.FC<InsurerDashboardProps> = ({ currentUser 
               <div className="p-6 rounded-lg border shadow-sm" style={{ borderColor: 'var(--border)', background: 'var(--bg-secondary)' }}>
                 <BlockchainVerification claims={claims} />
               </div>
+            )}
+            {currentView === 'policies' && (
+              <PolicyIntelligencePanel />
             )}
           </>
         )}

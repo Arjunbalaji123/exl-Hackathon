@@ -9,6 +9,7 @@ import { FraudCaseInvestigation } from '../components/admin/FraudCaseInvestigati
 import { SystemAnalytics } from '../components/admin/SystemAnalytics';
 import { StandardPricingManager } from '../components/admin/StandardPricingManager';
 import { ActivityLog } from '../components/admin/ActivityLog';
+import { PolicyIntelligencePanel } from '../components/policy/PolicyIntelligencePanel';
 import { Claim, User } from '../types';
 import {
   LayoutDashboard,
@@ -17,9 +18,10 @@ import {
   ShieldCheck,
   DollarSign,
   FileText,
+  BookOpen,
 } from 'lucide-react';
 
-type AdminTab = 'overview' | 'users' | 'verifications' | 'pricing' | 'logs' | 'analytics';
+type AdminTab = 'overview' | 'users' | 'verifications' | 'pricing' | 'logs' | 'analytics' | 'policies';
 
 interface AdminDashboardProps {
   currentUser: User;
@@ -44,6 +46,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ currentUser }) =
 
   const navItems = [
     { id: 'overview', label: 'Control Center', icon: LayoutDashboard },
+    { id: 'policies', label: 'Policy Intelligence', icon: BookOpen },
     { id: 'analytics', label: 'System Analytics', icon: Activity },
     { id: 'users', label: 'User Nodes', icon: Users },
     { id: 'verifications', label: 'Verification Queue', icon: ShieldCheck },
@@ -214,6 +217,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ currentUser }) =
               <div className="p-6 rounded-lg border shadow-sm" style={{ borderColor: 'var(--border)', background: 'var(--bg-secondary)' }}>
                 <ActivityLog logs={logs} />
               </div>
+            )}
+            {activeTab === 'policies' && (
+              <PolicyIntelligencePanel />
             )}
           </>
         )}

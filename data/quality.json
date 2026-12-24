@@ -1,0 +1,244 @@
+{
+ "berkshire": {
+  "basis": {
+   "allowed_median": 680,
+   "case_rate": 750,
+   "per_diem_x_gmlos": 2278,
+   "stated_dollar": 9986
+  },
+  "drg_rows": 32695,
+  "implausible": 69,
+  "last_updated_on": "2026-10-09",
+  "layout": "csv-wide",
+  "prices": 5849,
+  "rows_read": 26319,
+  "skipped_type:APR-DRG": 1332,
+  "skipped_type:TRIS-DRG": 6,
+  "status": {
+   "drg_not_in_fy2026": 509,
+   "ok": 13694,
+   "percent_without_gross_charge": 18492
+  },
+  "version": "3.0.0"
+ },
+ "bidmc": {
+  "basis": {
+   "allowed_median": 1826,
+   "stated_dollar": 1605
+  },
+  "drg_rows": 24719,
+  "implausible": 112,
+  "last_updated_on": "2026-04-01",
+  "layout": "json",
+  "prices": 3203,
+  "rows_read": 26292,
+  "skipped_type:APR-DRG": 1396,
+  "status": {
+   "algorithm_only": 18194,
+   "drg_not_in_fy2026": 3094,
+   "ok": 3431
+  },
+  "version": "3.0.0"
+ },
+ "bmc": {
+  "basis": {},
+  "drg_rows": 0,
+  "implausible": 0,
+  "last_updated_on": "03/13/2026",
+  "layout": "csv-tall",
+  "prices": 0,
+  "rows_read": 1329567,
+  "status": {},
+  "version": "3.0.0"
+ },
+ "bmcbrighton": {
+  "basis": {},
+  "drg_rows": 0,
+  "implausible": 0,
+  "last_updated_on": "03/13/2026",
+  "layout": "csv-tall",
+  "prices": 0,
+  "rows_read": 552814,
+  "status": {},
+  "version": "3.0.0"
+ },
+ "bmcsouth": {
+  "basis": {},
+  "drg_rows": 0,
+  "implausible": 0,
+  "last_updated_on": "03/13/2026",
+  "layout": "csv-tall",
+  "prices": 0,
+  "rows_read": 528089,
+  "status": {},
+  "version": "3.0.0"
+ },
+ "brockton": {
+  "basis": {
+   "case_rate": 7110,
+   "per_diem_x_gmlos": 13
+  },
+  "drg_rows": 8270,
+  "implausible": 8,
+  "last_updated_on": "2026-01-28",
+  "layout": "csv-tall",
+  "prices": 7115,
+  "rows_read": 486706,
+  "skipped_type:APR-DRG": 7140,
+  "status": {
+   "drg_not_in_fy2026": 1147,
+   "ok": 7123
+  },
+  "version": "3.0.0"
+ },
+ "harrington": {
+  "basis": {
+   "allowed_median": 24,
+   "case_rate": 516,
+   "per_diem_x_gmlos": 1644,
+   "percent_x_gross": 2463,
+   "stated_dollar": 3788
+  },
+  "drg_rows": 8488,
+  "implausible": 0,
+  "last_updated_on": "2026-04-03",
+  "layout": "csv-tall",
+  "prices": 5436,
+  "rows_read": 1526472,
+  "skipped_type:DRG": 416,
+  "status": {
+   "algorithm_only": 22,
+   "drg_not_in_fy2026": 31,
+   "ok": 8435
+  },
+  "version": "3.0.0"
+ },
+ "johnson": {
+  "basis": {
+   "case_rate": 10252,
+   "per_diem_x_gmlos": 1732,
+   "stated_dollar": 3356
+  },
+  "drg_rows": 15340,
+  "implausible": 283,
+  "last_updated_on": "2026-03-31",
+  "layout": "csv-tall",
+  "prices": 3035,
+  "rows_read": 4911786,
+  "status": {
+   "ok": 15340
+  },
+  "version": "3.0.0"
+ },
+ "lahey": {
+  "basis": {
+   "allowed_median": 1230,
+   "stated_dollar": 3185
+  },
+  "drg_rows": 24339,
+  "implausible": 73,
+  "last_updated_on": "2026-04-01",
+  "layout": "json",
+  "prices": 3425,
+  "rows_read": 27642,
+  "skipped_type:APR-DRG": 1396,
+  "status": {
+   "algorithm_only": 19560,
+   "drg_not_in_fy2026": 364,
+   "ok": 4415
+  },
+  "version": "3.0.0"
+ },
+ "lawrence": {
+  "basis": {
+   "allowed_median": 30,
+   "case_rate": 3759,
+   "per_diem_x_gmlos": 1495,
+   "stated_dollar": 9795
+  },
+  "drg_rows": 16780,
+  "implausible": 114,
+  "last_updated_on": "2026-04-29",
+  "layout": "csv-wide",
+  "prices": 12706,
+  "rows_read": 36407,
+  "skipped_type:APR-DRG": 1332,
+  "status": {
+   "drg_not_in_fy2026": 225,
+   "ok": 15079,
+   "percent_without_gross_charge": 1476
+  },
+  "version": "3.0.0"
+ },
+ "milford": {
+  "basis": {
+   "case_rate": 6974,
+   "per_diem_x_gmlos": 2
+  },
+  "drg_rows": 6976,
+  "implausible": 0,
+  "last_updated_on": "4/1/2026",
+  "layout": "csv-wide",
+  "prices": 5421,
+  "rows_read": 9371,
+  "skipped_type:APR-DRG": 1332,
+  "status": {
+   "ok": 6976
+  },
+  "version": "3.0.0"
+ },
+ "mtauburn": {
+  "basis": {
+   "allowed_median": 453,
+   "stated_dollar": 1588
+  },
+  "drg_rows": 8706,
+  "implausible": 55,
+  "last_updated_on": "2026-04-01",
+  "layout": "json",
+  "prices": 1854,
+  "rows_read": 20755,
+  "skipped_type:APR-DRG": 1400,
+  "status": {
+   "algorithm_only": 5707,
+   "drg_not_in_fy2026": 958,
+   "ok": 2041
+  },
+  "version": "3.0.0"
+ },
+ "southshore": {
+  "basis": {
+   "allowed_median": 3436,
+   "stated_dollar": 8470
+  },
+  "drg_rows": 33362,
+  "implausible": 208,
+  "last_updated_on": "2026-04-01",
+  "layout": "json",
+  "prices": 10083,
+  "rows_read": 25451,
+  "status": {
+   "algorithm_only": 15965,
+   "drg_not_in_fy2026": 3332,
+   "ok": 11906,
+   "percent_without_gross_charge": 2159
+  },
+  "version": "3.0.0"
+ },
+ "uconn": {
+  "basis": {
+   "case_rate": 14455,
+   "per_diem_x_gmlos": 17
+  },
+  "drg_rows": 14472,
+  "implausible": 4,
+  "last_updated_on": "2026-07-01",
+  "layout": "csv-tall",
+  "prices": 9153,
+  "rows_read": 425264,
+  "status": {
+   "ok": 14472
+  },
+  "version": "3.0.0"
+ }
+}

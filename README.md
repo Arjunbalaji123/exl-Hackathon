@@ -50,6 +50,11 @@ MediVerify lets hospitals submit medical claims, insurers review and approve the
 | **Background Audits** | Chain integrity scans run in a background thread without blocking HTTP responses |
 | **Typed Config** | Pydantic `Settings` validates all environment variables at startup — fails fast |
 
+### DRG price benchmark
+
+Compares negotiated inpatient prices across hospitals and payers from public price files, with outlier
+detection and plain-English explanations. Open `/benchmark`. See [pricing/README.md](pricing/README.md).
+
 ## UI/UX Design System
 
 The frontend follows a high-trust, institutional design language suited to fintech/healthtech contexts.

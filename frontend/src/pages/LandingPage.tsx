@@ -492,6 +492,9 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
                   {link}
                 </a>
               ))}
+              <a href="/benchmark" style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-primary)', textDecoration: 'none' }}>
+                DRG BENCHMARK
+              </a>
             </div>
 
             {/* Right actions */}

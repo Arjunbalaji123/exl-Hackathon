@@ -1,0 +1,31 @@
+{
+  "user_agent": "Mozilla/5.0 (compatible; price-transparency-research)",
+  "retrieved_via": "each hospital's public /cms-hpt.txt index",
+  "selection": "General acute hospitals in CT and MA whose cms-hpt.txt links a price file that robots.txt permits and that downloads without a block. Files marked starter are the smaller ones, downloaded by default.",
+  "hospitals": [
+    {"id":"milford","ccn":"220090","state":"MA","starter":true,"name":"Milford Regional Medical Center","file":"milford.csv","url":"https://d1477x5i4cdpk9.cloudfront.net/042103602_umass-memorial-health-milford-regional-medical-center-inc._standardcharges.csv"},
+    {"id":"mtauburn","ccn":"220002","state":"MA","starter":true,"name":"Mount Auburn Hospital","file":"mtauburn.json","url":"https://mountauburnhospital.org/042103606_mount-auburn-hospital_standardcharges.json"},
+    {"id":"bmcsouth","ccn":"220111","state":"MA","starter":true,"name":"Boston Medical Center South","file":"bmcsouth.zip","url":"https://www.bmc.org/sites/default/files/272473728_BostonMedicalCenterSouth_standardcharges.csv.zip"},
+    {"id":"bmcbrighton","ccn":"220036","state":"MA","starter":true,"name":"Boston Medical Center Brighton","file":"bmcbrighton.zip","url":"https://www.bmc.org/sites/default/files/272473667_BostonMedicalCenterBrighton_standardcharges.csv.zip"},
+    {"id":"bmc","ccn":"220031","state":"MA","starter":true,"name":"Boston Medical Center","file":"bmc.zip","url":"https://www.bmc.org/sites/default/files/043314093_BostonMedicalCenter_standardcharges.csv.zip"},
+    {"id":"lahey","ccn":"220171","state":"MA","starter":true,"name":"Lahey Hospital & Medical Center","file":"lahey.json","url":"https://www.lahey.org/042704686_lahey-hospital-medical-center-burlington_standardcharges.json"},
+    {"id":"bidmc","ccn":"220086","state":"MA","starter":true,"name":"Beth Israel Deaconess Medical Center","file":"bidmc.json","url":"https://bidmc.org/042103881_beth-israel-deaconess-medical-center_standardcharges.json"},
+    {"id":"southshore","ccn":"220100","state":"MA","starter":true,"name":"South Shore Hospital","file":"southshore.json","url":"https://zencloud-southshorehealth.s3.us-east-1.amazonaws.com/www.southshorehealth.org/assets/2026-03/042769210_south-shore-hospital_standardcharges.json"},
+    {"id":"berkshire","ccn":"220046","state":"MA","starter":true,"name":"Berkshire Medical Center","file":"berkshire.csv","url":"https://bhs-publicdownload.s3.us-east-1.amazonaws.com/Public/042791396_Berkshire-Medical-Center_StandardCharges.csv"},
+    {"id":"brockton","ccn":"220052","state":"MA","starter":true,"name":"Signature Healthcare Brockton Hospital","file":"brockton.csv","url":"https://signature-healthcare.org/signature-healthcare-brockton-hospital_standardcharges_4_2026.csv"},
+    {"id":"uconn","ccn":"070036","state":"CT","starter":true,"name":"UConn John Dempsey Hospital","file":"uconn.csv","url":"https://uconnhealth.pt.panaceainc.com/MRFDownload/uconnhealth/uconnhealth"},
+    {"id":"johnson","ccn":"070008","state":"CT","starter":true,"name":"Johnson Memorial Hospital","file":"johnson.zip","url":"https://hpt.trinity-health.org/475676956_johnson-memorial-hospital_standardcharges.zip"},
+    {"id":"stmarys","ccn":"070016","state":"CT","name":"Saint Marys Hospital","file":"stmarys.zip","url":"https://hpt.trinity-health.org/060646844_saint-marys-hospital_standardcharges.zip"},
+    {"id":"stfrancis","ccn":"070002","state":"CT","name":"Saint Francis Hospital and Medical Center","file":"stfrancis.zip","url":"https://hpt.trinity-health.org/060646813_saint-francis-hospital-and-medical-center_standardcharges.zip"},
+    {"id":"lawrence","ccn":"220010","state":"MA","name":"Merrimack Health Lawrence Hospital","file":"lawrence.csv","url":"https://www.mhlawrencehospital.org/LawrenceGeneral/media/PDF-Docs/042103586_Merrimack_Health_Lawrence_standardcharges.csv"},
+    {"id":"harrington","ccn":"220019","state":"MA","name":"UMass Memorial Health-Harrington Hospital","file":"harrington.csv","url":"https://d1477x5i4cdpk9.cloudfront.net/042103577_umass-memorial-health-harrington-hospital-inc._standardcharges.csv"},
+    {"id":"haclinton","ccn":"220001","state":"MA","name":"HealthAlliance-Clinton Hospital","file":"haclinton.csv","url":"https://d1477x5i4cdpk9.cloudfront.net/042103555_umass-memorial-healthalliance-clinton-hospital-inc._standardcharges.csv"},
+    {"id":"ummmc","ccn":"220163","state":"MA","name":"UMass Memorial Medical Center","file":"ummmc.csv","url":"https://d1477x5i4cdpk9.cloudfront.net/043358564_umass-memorial-medical-center-inc._standardcharges.csv"}
+  ],
+  "excluded": [
+    {"name":"Baystate Health (5 hospitals)","reason":"File host robots.txt disallows automated access"},
+    {"name":"Stamford, Danbury, Norwalk, Sharon, New Milford","reason":"File host returned HTTP 403 to automated access"},
+    {"name":"Fairview Hospital; North Adams Regional Hospital","reason":"Critical access hospitals: not paid under IPPS DRGs"},
+    {"name":"Mount Sinai Rehabilitation Hospital","reason":"Rehabilitation hospital: not paid under IPPS DRGs"}
+  ]
+}

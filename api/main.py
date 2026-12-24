@@ -50,6 +50,7 @@ from api.routers import claims as claims_router
 from api.routers import health as health_router
 from api.routers import ws as ws_router
 from api.routers import provider as provider_router
+from api.routers import benchmark as benchmark_router
 
 logger = logging.getLogger(__name__)
 
@@ -171,6 +172,8 @@ def create_app() -> FastAPI:
             "| GET    | `/audit/report/cached`            | Last cached audit result |\n"
             "| GET    | `/audit/log`                      | Paginated audit event trail |\n"
             "| WS     | `/ws/claims?token=<jwt>`          | Real-time claim updates |\n"
+            "| GET    | `/api/benchmark/drg/{drg}`        | DRG price benchmark across hospitals and payers |\n"
+            "| GET    | `/api/benchmark/anomalies`        | Unusual prices with explanations |\n"
             "| POST   | `/api/provider/token`             | **[Provider]** Exchange client credentials for JWT |\n"
             "| POST   | `/api/provider/records`           | **[Provider]** Push a medical record |\n"
             "| GET    | `/api/provider/records/{id}`      | **[Provider]** Retrieve a pushed record |\n"
@@ -226,6 +229,9 @@ def create_app() -> FastAPI:
 
     # Third-Party Provider API (scoped under /api)
     app.include_router(provider_router.router, prefix="/api")
+
+    # DRG price benchmarking (public data, no database)
+    app.include_router(benchmark_router.router, prefix="/api")
 
     # WebSocket endpoint for real-time push notifications
     app.include_router(ws_router.router)

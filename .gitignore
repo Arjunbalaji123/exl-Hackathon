@@ -40,3 +40,7 @@ storage/
 *.swo
 .DS_Store
 Thumbs.db
+
+# ── Pricing pipeline downloads (large, re-creatable) ──────────────────────
+data/raw/
+data/processed/

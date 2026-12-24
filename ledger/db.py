@@ -19,6 +19,7 @@ Connection model
 from __future__ import annotations
 
 import logging
+import threading
 import os
 from contextlib import contextmanager
 from datetime import date, datetime, timezone
@@ -327,6 +328,7 @@ LIMIT 1;
 
 _POOL_MIN = 1
 _POOL_MAX = 10
+_POOL_WAIT_SECONDS = 30
 
 
 class Database:
@@ -337,6 +339,8 @@ class Database:
         self._pool_min = pool_min
         self._pool_max = pool_max
         self._pool: Optional[psycopg2.pool.ThreadedConnectionPool] = None
+        # psycopg2's pool raises when it is empty; this makes extra requests wait their turn.
+        self._slots = threading.BoundedSemaphore(pool_max)
 
     # ------------------------------------------------------------------
     # Connection lifecycle
@@ -393,9 +397,23 @@ class Database:
         self.close()
 
     @contextmanager
+    def _slot(self) -> Generator:
+        if not self._slots.acquire(timeout=_POOL_WAIT_SECONDS):
+            raise RuntimeError("Timed out waiting for a free database connection.")
+        try:
+            yield
+        finally:
+            self._slots.release()
+
+    @contextmanager
     def _cursor(self) -> Generator:
         if self._pool is None or self._pool.closed:
             raise RuntimeError("Database pool is not open. Call connect() first.")
+        with self._slot(), self._pooled_cursor() as cur:
+            yield cur
+
+    @contextmanager
+    def _pooled_cursor(self) -> Generator:
         conn = self._pool.getconn()
         try:
             conn.autocommit = False
@@ -403,6 +421,10 @@ class Database:
             try:
                 yield cur
                 conn.commit()
+            except ValueError as exc:
+                # psycopg2 raises ValueError for text PostgreSQL cannot hold (NUL, half a surrogate pair)
+                conn.rollback()
+                raise psycopg2.DataError(str(exc)) from exc
             except Exception:
                 conn.rollback()
                 raise
@@ -449,7 +471,7 @@ class Database:
             ("Pharmacy", "Pain Relievers", 30.0),
             ("Pharmacy", "Insulin Supply", 200.0),
         ]
-        
+
         with self._cursor() as cur:
             # Check standard pricing
             cur.execute("SELECT COUNT(*) FROM standard_pricing;")
@@ -460,7 +482,7 @@ class Database:
                 VALUES (%s, %s, %s);
                 """
                 cur.executemany(insert_pricing_sql, seed_pricing)
-            
+
             # Check users
             cur.execute("SELECT COUNT(*) FROM users;")
             if cur.fetchone()["count"] == 0:
@@ -563,6 +585,10 @@ class Database:
     ) -> Iterator[List[LedgerRecord]]:
         if self._pool is None or self._pool.closed:
             raise RuntimeError("Database pool is not open.")
+        with self._slot():
+            yield from self._stream_blocks(batch_size)
+
+    def _stream_blocks(self, batch_size: int) -> Iterator[List[LedgerRecord]]:
         conn = self._pool.getconn()
         try:
             conn.autocommit = False
@@ -661,10 +687,10 @@ class Database:
             rows = cur.fetchall()
         return [dict(r) for r in rows]
 
-    def count_audit_events(self) -> int:
-        sql = "SELECT COUNT(*) AS n FROM audit_log;"
+    def count_audit_events(self, action: Optional[str] = None) -> int:
+        sql = "SELECT COUNT(*) AS n FROM audit_log WHERE %(action)s::text IS NULL OR action = %(action)s;"
         with self._cursor() as cur:
-            cur.execute(sql)
+            cur.execute(sql, {"action": action})
             row = cur.fetchone()
         return int(row["n"]) if row else 0
 
@@ -751,7 +777,7 @@ class Database:
             if not claim_row:
                 return None
             claim = dict(claim_row)
-            
+
             # Map numeric values
             claim["total_amount"] = float(claim["total_amount"])
             claim["fraud_score"] = float(claim["fraud_score"])
@@ -759,7 +785,7 @@ class Database:
             if hasattr(claim.get("created_at"), "isoformat"):
                 claim["created_at"] = claim["created_at"].isoformat()
 
-            
+
             cur.execute(items_sql, (claim_id,))
             items = []
             for item_row in cur.fetchall():
@@ -884,26 +910,44 @@ class Database:
         WHERE id = %s AND claim_id = %s
         RETURNING is_validated;
         """
+        # Same scoring as ClaimsService.submit_claim: +0.25 per open price flag, +0.30 when the
+        # bill does not add up (beyond $1 or 1%). Evidence on an item cannot clear the latter.
         recalc_sql = """
         WITH item_stats AS (
-            SELECT COUNT(*) FILTER (WHERE NOT is_validated AND NOT is_overturned) as flagged_count
+            SELECT COUNT(*) FILTER (WHERE NOT is_validated AND NOT is_overturned) AS flagged_count,
+                   COALESCE(BOOL_OR(ABS(total_price - quantity * unit_price)
+                                    > GREATEST(1, 0.01 * quantity * unit_price)), FALSE) AS bad_line,
+                   COALESCE(SUM(total_price), 0) AS items_total
             FROM bill_items
             WHERE claim_id = %s
+        ), scored AS (
+            SELECT c.claim_id, s.flagged_count, m.mismatch,
+                   LEAST(ROUND(0.05 + s.flagged_count * 0.25 + CASE WHEN m.mismatch THEN 0.30 ELSE 0 END, 2), 1.00) AS score
+            FROM claims c
+            CROSS JOIN item_stats s
+            CROSS JOIN LATERAL (
+                SELECT s.bad_line OR ABS(c.total_amount - s.items_total) > GREATEST(1, 0.01 * s.items_total) AS mismatch
+            ) m
+            WHERE c.claim_id = %s
         )
         UPDATE claims
-        SET fraud_score = LEAST(ROUND(0.05 + (SELECT flagged_count FROM item_stats) * 0.25, 2), 1.00),
-            fraud_risk_level = CASE 
-                WHEN (0.05 + (SELECT flagged_count FROM item_stats) * 0.25) < 0.35 THEN 'low'
-                WHEN (0.05 + (SELECT flagged_count FROM item_stats) * 0.25) < 0.70 THEN 'medium'
-                WHEN (0.05 + (SELECT flagged_count FROM item_stats) * 0.25) < 0.90 THEN 'high'
+        SET fraud_score = scored.score,
+            fraud_risk_level = CASE
+                WHEN scored.score < 0.35 THEN 'low'
+                WHEN scored.score < 0.70 THEN 'medium'
+                WHEN scored.score < 0.90 THEN 'high'
                 ELSE 'critical'
             END,
-            ai_verification_result = CASE 
-                WHEN (SELECT flagged_count FROM item_stats) = 0 THEN 'Claim validated. All pricing deviations are within acceptable ranges or overturned with evidence.'
-                ELSE 'Flagged alert. ' || (SELECT flagged_count FROM item_stats) || ' item(s) exceed standard pricing limits by >30%. Recommended for audit.'
-            END
-        WHERE claim_id = %s
-        RETURNING claim_id;
+            ai_verification_result =
+                CASE WHEN scored.mismatch THEN 'Billing mismatch: the claim total and its items do not add up. ' ELSE '' END ||
+                CASE
+                    WHEN scored.flagged_count > 0 THEN 'Flagged alert. ' || scored.flagged_count || ' item(s) exceed standard pricing limits by >30%%. Recommended for audit.'
+                    WHEN scored.mismatch THEN 'Recommended for standard review.'
+                    ELSE 'Claim validated. All pricing deviations are within acceptable ranges or overturned with evidence.'
+                END
+        FROM scored
+        WHERE claims.claim_id = scored.claim_id
+        RETURNING claims.claim_id;
         """
         with self._cursor() as cur:
             cur.execute(update_item_sql, (evidence, item_id, claim_id))
@@ -1632,7 +1676,7 @@ class Database:
         LEFT JOIN claims c ON h.user_id = c.hospital_id
         WHERE h.user_type = 'hospital'
         GROUP BY h.user_id, h.full_name
-        ORDER BY avg_fraud_score DESC;
+        ORDER BY avg_fraud_score DESC NULLS LAST;
         """
         with self._cursor() as cur:
             cur.execute(sql)
@@ -1661,6 +1705,8 @@ def _row_to_record(row: dict) -> LedgerRecord:
         ts = datetime.fromisoformat(ts)
     if ts.tzinfo is None:
         ts = ts.replace(tzinfo=timezone.utc)
+    # Block hashes cover the UTC text of the timestamp, but PostgreSQL returns the session's time zone.
+    ts = ts.astimezone(timezone.utc)
     return LedgerRecord(
         index=int(row["index"]),
         timestamp=ts,

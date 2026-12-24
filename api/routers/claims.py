@@ -26,6 +26,18 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/claims", tags=["Claims Management"])
 
 
+def _require_own_claim(user: dict, claim: dict) -> None:
+    """Patients and hospitals may only act on claims that name them; insurers and admins see all."""
+    if user["user_type"] in ("insurer", "admin"):
+        return
+    if user["user_type"] in ("patient", "hospital") and claim[f"{user['user_type']}_id"] == user["user_id"]:
+        return
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="Access denied. This claim belongs to another user."
+    )
+
+
 @router.post(
     "/submit",
     response_model=ClaimSubmitResponse,
@@ -42,6 +54,7 @@ def submit_claim(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only patients or hospitals can submit claims."
         )
+    _require_own_claim(current_user, body.model_dump())
     return svc.submit_claim(body)
 
 
@@ -221,6 +234,7 @@ def submit_evidence(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Access denied."
         )
+    _require_own_claim(current_user, svc.fetch_claim_by_id(claim_id))
     return svc.submit_evidence(claim_id, body.item_id, body.evidence)
 
 
@@ -235,6 +249,9 @@ def get_claim_details(
     current_user: dict = Depends(get_current_user),
     svc: ClaimsService = Depends(get_claims_service),
 ) -> dict:
+    claim = svc.fetch_claim_by_id(claim_id)
+    _require_own_claim(current_user, claim)
+    return claim
     claim = svc.fetch_claim_by_id(claim_id)
     role = current_user.get("user_type")
     if role == "patient" and claim.get("patient_id") != current_user.get("user_id"):

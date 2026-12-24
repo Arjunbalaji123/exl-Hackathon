@@ -496,7 +496,9 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
 
             {/* Right actions */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexShrink: 0 }}>
-
+              <a href="/benchmark" style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-primary)', textDecoration: 'none' }}>
+                DRG BENCHMARK
+              </a>
               <button
                 id="landing-login-btn"
                 onClick={goToLogin}

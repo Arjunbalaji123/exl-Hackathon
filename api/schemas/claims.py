@@ -1,22 +1,32 @@
 from __future__ import annotations
 
-from typing import List, Optional
-from pydantic import BaseModel, Field
+from typing import Annotated, List, Optional
+from pydantic import AfterValidator, BaseModel, Field
+
+
+def _storable(value: str) -> str:
+    if "\x00" in value or any("\ud800" <= c <= "\udfff" for c in value):
+        raise ValueError("Text contains characters that cannot be stored")
+    return value
+
+
+Text = Annotated[str, AfterValidator(_storable)]
+Money = Annotated[float, Field(ge=0.0, allow_inf_nan=False)]
 
 
 class BillItemRequest(BaseModel):
-    bill_category: str
-    bill_item_name: str
+    bill_category: Text
+    bill_item_name: Text
     quantity: int = Field(default=1, ge=1)
-    unit_price: float = Field(..., ge=0.0)
-    total_price: float = Field(..., ge=0.0)
+    unit_price: Money
+    total_price: Money
 
 
 class ClaimSubmitRequest(BaseModel):
-    patient_id: str
-    hospital_id: str
-    total_amount: float
-    bill_items: List[BillItemRequest]
+    patient_id: Text = Field(..., min_length=1)
+    hospital_id: Text = Field(..., min_length=1)
+    total_amount: Money
+    bill_items: List[BillItemRequest] = Field(..., min_length=1)
 
 
 class ClaimSubmitResponse(BaseModel):
@@ -34,7 +44,7 @@ class ClaimApproveRequest(BaseModel):
 
 class ClaimRejectRequest(BaseModel):
     claim_id: str
-    rejection_reason: str = Field(..., description="Predefined reason or custom message")
+    rejection_reason: Text = Field(..., description="Predefined reason or custom message")
 
 
 class ActionResponse(BaseModel):
@@ -44,7 +54,7 @@ class ActionResponse(BaseModel):
 
 class EvidenceSubmitRequest(BaseModel):
     item_id: int
-    evidence: str
+    evidence: Text = Field(..., pattern=r"\S", description="Explanation; must not be blank")
 
 
 class BillItemResponse(BaseModel):
@@ -89,7 +99,7 @@ class PricingItem(BaseModel):
 
 class UpdatePricingRequest(BaseModel):
     id: int
-    standard_price: float = Field(..., ge=0.0)
+    standard_price: Money
 
 
 class HospitalPerformanceRow(BaseModel):

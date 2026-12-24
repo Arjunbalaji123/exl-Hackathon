@@ -9,3 +9,10 @@ pydantic-settings>=2.0  # ledger/settings.py typed config
 websockets>=12.0     # FastAPI native WebSocket support
 python-multipart>=0.0.9
 
+
+# DRG price benchmarking (pricing/)
+pandas>=2.0
+numpy>=1.26
+scikit-learn>=1.4
+ijson>=3.2           # streams multi-GB hospital JSON files
+openpyxl>=3.1        # reads CMS reference spreadsheets

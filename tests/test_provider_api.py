@@ -173,7 +173,7 @@ _VALID_RECORD_BODY = {
 def fake_db() -> FakeDB:
     """Fresh in-memory DB with one verified hospital seeded."""
     db = FakeDB()
-    db.insert_user(_SEED_HOSPITAL)
+    db.insert_user(dict(_SEED_HOSPITAL))  # a copy, so no test can change it for the others
     return db
 
 

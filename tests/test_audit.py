@@ -77,8 +77,8 @@ class FakeDB:
             rows = [r for r in rows if r["action"] == action]
         return list(reversed(rows))[offset:offset + limit]
 
-    def count_audit_events(self):
-        return len(self._audit_events)
+    def count_audit_events(self, action=None):
+        return sum(action in (None, r["action"]) for r in self._audit_events)
 
     # Tamper helper
     def _tamper_block(self, list_index: int, block: LedgerRecord):

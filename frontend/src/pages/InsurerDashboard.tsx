@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useUserClaims, useHospitalPerformance } from '../hooks/useClaims';
 import { ClaimsQueue } from '../components/insurer/ClaimsQueue';
 import { ClaimDetailReview } from '../components/insurer/ClaimDetailReview';
@@ -12,6 +13,7 @@ import {
   ShieldAlert,
   Building,
   Layers,
+  BarChart3,
   Scale,
 } from 'lucide-react';
 
@@ -63,6 +65,12 @@ export const InsurerDashboard: React.FC<InsurerDashboardProps> = ({ currentUser 
             </button>
           );
         })}
+        <Link to="/benchmark" className="sidebar-item" style={{ textDecoration: 'none' }}>
+          <div className="sidebar-icon">
+            <BarChart3 style={{ width: '16px', height: '16px' }} />
+          </div>
+          DRG Benchmark
+        </Link>
 
         {/* Cryptographic metadata in sidebar */}
         <div style={{ marginTop: 'auto', paddingTop: '1.5rem', display: 'flex', flexDirection: 'column', gap: '0.75rem', borderTop: '1px solid var(--border)' }}>

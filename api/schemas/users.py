@@ -9,11 +9,23 @@ class PaginationParams(BaseModel):
 
 
 class UserRegisterRequest(BaseModel):
-    email: str = Field(..., pattern=r"^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$", max_length=256, description="User email address")
+    email: str = Field(..., pattern=r"^[a-zA-Z0-9_.+-]+@([a-zA-Z0-9-]+\.)+[a-zA-Z0-9-]+$", max_length=256, description="User email address")
     password: str = Field(..., min_length=8, max_length=128, description="User password (8+ characters)")
     user_type: Literal["patient", "hospital", "insurer", "admin"] = Field(..., description="User role")
     full_name: str = Field(..., min_length=2, max_length=256, description="User full name")
     
+    @field_validator("email")
+    @classmethod
+    def lowercase_email(cls, v: str) -> str:
+        return v.lower()
+
+    @field_validator("full_name")
+    @classmethod
+    def require_real_name(cls, v: str) -> str:
+        if len(v.strip()) < 2:
+            raise ValueError("Full name must contain at least 2 characters")
+        return v.strip()
+
     @field_validator("password")
     @classmethod
     def validate_password_strength(cls, v: str) -> str:

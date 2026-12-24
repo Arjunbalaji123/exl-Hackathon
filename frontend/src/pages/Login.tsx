@@ -313,12 +313,12 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
                 color: '#94A3B8',
               }}
             >
-              Login As
+              {isRegister ? 'Sign Up As' : 'Login As'}
             </span>
 
             {/* Tabs container */}
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.25rem' }}>
-              {ROLES.map((role) => {
+              {ROLES.filter((role) => !isRegister || role.id === 'patient' || role.id === 'hospital').map((role) => {
                 const Icon = role.icon;
                 const isActive = role.id === userType;
                 return (
@@ -644,7 +644,7 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
             <div style={{ textAlign: 'center' }}>
               <button
                 type="button"
-                onClick={() => setIsRegister(!isRegister)}
+                onClick={() => { setIsRegister(!isRegister); setUserType('patient'); }}
                 style={{
                   fontSize: '0.95rem',
                   fontWeight: 600,

@@ -6,6 +6,7 @@ import { PatientDashboard } from '../pages/PatientDashboard';
 import { HospitalDashboard } from '../pages/HospitalDashboard';
 import { InsurerDashboard } from '../pages/InsurerDashboard';
 import { AdminDashboard } from '../pages/AdminDashboard';
+import { DrgBenchmark } from '../pages/DrgBenchmark';
 import { NotFound } from '../pages/NotFound';
 import { User } from '../types';
 
@@ -55,6 +56,9 @@ export const AppRouter: React.FC<AppRouterProps> = ({ currentUser, onLoginSucces
         path="/login"
         element={<Login onLoginSuccess={onLoginSuccess} />}
       />
+
+      {/* Public: figures come from public price files, with hospital names hidden */}
+      <Route path="/benchmark" element={<DrgBenchmark />} />
 
       {/* ── Protected Dashboard Routes ── */}
       <Route

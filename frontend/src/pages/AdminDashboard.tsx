@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   useUserClaims, useUsers, usePricingList,
   useVerifyHospital, useUpdateUserRole, useAuditLogs
@@ -20,6 +21,7 @@ import {
   ShieldCheck,
   DollarSign,
   FileText,
+  BarChart3,
   BookOpen,
   Database,
   Scale,
@@ -80,6 +82,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ currentUser }) =
             </button>
           );
         })}
+        <Link to="/benchmark" className="sidebar-item" style={{ textDecoration: 'none' }}>
+          <div className="sidebar-icon">
+            <BarChart3 style={{ width: '16px', height: '16px' }} />
+          </div>
+          DRG Benchmark
+        </Link>
 
         {/* Cryptographic metadata in sidebar */}
         <div style={{ marginTop: 'auto', paddingTop: '1.5rem', display: 'flex', flexDirection: 'column', gap: '0.75rem', borderTop: '1px solid var(--border)' }}>

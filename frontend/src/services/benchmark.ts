@@ -53,7 +53,8 @@ export interface Anomalies {
   total: number; tested: number;
   by_confidence: Partial<Record<Confidence, number>>;
   by_hospital: { label: string; tested: number; flagged: number; hospital_wide: number; median_deviation: number; vs_medicare: number }[];
-  items: (HospitalPrice & { drg: string; title: string; gap: number })[];
+  yearly_high: number;
+  items: (HospitalPrice & { drg: string; title: string; gap: number; est_stays: number; yearly_gap: number })[];
 }
 
 export interface Severity {
@@ -61,6 +62,13 @@ export interface Severity {
   items: {
     label: string; payer: string; condition: string; severe_drg: string; milder_drg: string;
     severe_price: number; milder_price: number; gap: number; explanation: string;
+  }[];
+}
+
+export interface Evaluation {
+  views: {
+    view: 'whole hospital' | 'one payer'; new_alarms_pct: number;
+    rows: { mistake: string; planted: number; caught: number; caught_pct: number; range: [number, number] }[];
   }[];
 }
 
@@ -81,9 +89,10 @@ const get = async <T,>(path: string, query: object = {}): Promise<T> =>
 export const benchmarkService = {
   options: () => get<Options>('options'),
   drg: (drg: string, f: Filters) => get<DrgDetail>(`drg/${drg}`, f),
-  anomalies: (f: Filters, confidence: string, direction: string) =>
-    get<Anomalies>('anomalies', { ...f, confidence, direction, limit: 100 }),
+  anomalies: (f: Filters, confidence: string, direction: string, sort: string) =>
+    get<Anomalies>('anomalies', { ...f, confidence, direction, sort, limit: 100 }),
   severity: (payer_class: PayerClass) => get<Severity>('severity', { payer_class, limit: 100 }),
+  evaluation: () => get<Evaluation>('evaluation'),
   quality: () => get<Quality>('quality'),
   exportUrl: (f: Filters, drg?: string) =>
     `${api.defaults.baseURL}/benchmark/export?${new URLSearchParams(params({ ...f, drg }) as Record<string, string>)}`,

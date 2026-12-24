@@ -1,6 +1,6 @@
 """Build Medicare reference tables from the CMS FY2026 IPPS final rule files.
 
-Writes data/reference/drg.csv (Table 5) and data/reference/hospitals.csv (Impact
+Writes data/reference/drg.csv (Table 5, with national Medicare stays from the BOR file) and data/reference/hospitals.csv (Impact
 File plus each hospital's Medicare base rate).
 
 Usage: python -m pricing.reference
@@ -55,13 +55,21 @@ def write(name, rows):
     print(f"{name}: {len(rows)} rows")
 
 
+def national_stays():
+    """Medicare stays per DRG nationwide: the before-outliers-removed file, current (v43) DRG grouping."""
+    rows = workbook("aor-bor")["BORv43"].iter_rows(values_only=True)
+    next(rows)
+    return {str(r[0]).strip().zfill(3): int(r[1]) for r in rows if r[0]}
+
+
 def main():
-    drgs = []
+    drgs, stays = [], national_stays()
     for r in workbook("table-5").worksheets[0].iter_rows(values_only=True):
         code = str(r[0]).strip()
         if code.isdigit() and isinstance(r[7], (int, float)):
             drgs.append(dict(drg=code.zfill(3), mdc=r[3], type=r[4], title=" ".join(r[5].split()),
-                             weight=r[7], gmlos=r[8], amlos=r[9]))
+                             weight=r[7], gmlos=r[8], amlos=r[9],
+                             us_stays=stays.get(code.zfill(3), 0)))
     write("drg.csv", drgs)
 
     rows = workbook("impact-file")["FY 2026 FR"].iter_rows(values_only=True)
@@ -78,7 +86,8 @@ def main():
             hospital_id=h["id"], ccn=h["ccn"], state=h["state"], name=h["name"],
             cms_name=r[col["Name"]], beds=int(get("Beds")), resident_ratio=round(get("Resident to Bed Ratio"), 4),
             wage_index=get("FY 2026 Wage Index"), ccr=round(get("Operating CCR") + get("Capital CCR"), 4),
-            base_standard=round(std, 2), base_hospital=round(own, 2)))
+            base_standard=round(std, 2), base_hospital=round(own, 2),
+            medicare_stays=int(get("Bills"))))
     write("hospitals.csv", hospitals)
 
 

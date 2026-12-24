@@ -15,6 +15,8 @@ from pricing.build import load_drgs
 from pricing.download import ROOT, SOURCES
 from pricing.market import MARKET, QUALITY
 
+EVALUATION = ROOT / "data" / "evaluation.json"
+
 CLASSES = {"commercial": "Commercial", "medicare_advantage": "Medicare Advantage", "medicaid": "Medicaid managed care"}
 BASES = {"case_rate": "Published case rate", "stated_dollar": "Published dollar amount",
          "per_diem_x_gmlos": "Daily rate x typical stay", "percent_x_gross": "Percent of listed charge",
@@ -48,8 +50,11 @@ def market_table():
         raise DataMissing("Pricing data has not been built. Run: python -m pricing.market")
     m = pd.read_csv(MARKET, dtype={"drg": str})
     h = hospital_table()
-    m = m.join(h[["label", "state", "size", "teaching", "base_hospital"]], on="hospital_id")
+    m = m.join(h[["label", "state", "size", "teaching", "base_hospital", "medicare_stays"]], on="hospital_id")
     m["medicare"] = m.drg.map(drg_table().weight) * m.base_hospital
+    # Estimated yearly stays: the hospital's Medicare stays, spread across DRGs as they are nationally.
+    stays = drg_table().us_stays
+    m["est_stays"] = m.medicare_stays * m.drg.map(stays / stays.sum())
     return m
 
 
@@ -61,7 +66,7 @@ def _detected(payer_class, payer, state, size, teaching):
         return pd.DataFrame()
     keys = ["hospital_id", "drg"]
     frame = m.groupby(keys).agg(price=("price", "median"), low=("price", "min"), high=("price", "max"),
-                                payers=("payer", "nunique"), medicare=("medicare", "first"), label=("label", "first"),
+                                payers=("payer", "nunique"), medicare=("medicare", "first"), est_stays=("est_stays", "first"), label=("label", "first"),
                                 state=("state", "first"), size=("size", "first"), teaching=("teaching", "first"))
     # The most common price basis among the hospital's payers for this DRG.
     basis = m.groupby(keys + ["basis"]).size().sort_values(ascending=False).reset_index().drop_duplicates(keys)
@@ -148,10 +153,10 @@ def drg_detail(drg, payer_class="commercial", payer=None, state=None, size=None,
 
 
 def anomalies(payer_class="commercial", payer=None, state=None, size=None, teaching=None,
-              confidence=None, direction=None, limit=50):
+              confidence=None, direction=None, sort="confidence", limit=50):
     frame = _detected(payer_class, payer, state, size, teaching)
     if frame.empty:
-        return {"total": 0, "tested": 0, "by_confidence": {}, "by_hospital": [], "items": [], "disclaimer": DISCLAIMER}
+        return {"total": 0, "tested": 0, "by_confidence": {}, "by_hospital": [], "items": [], "yearly_high": 0, "disclaimer": DISCLAIMER}
     flagged = frame[frame.confidence.notna()].copy()
     counts = flagged.confidence.value_counts().to_dict()
     tested = frame[frame.peer_count >= bm.MIN_PEERS]
@@ -165,10 +170,13 @@ def anomalies(payer_class="commercial", payer=None, state=None, size=None, teach
     flagged["rank"] = flagged.confidence.map({"high": 0, "medium": 1, "low": 2})
     flagged["title"] = flagged.drg.map(drg_table().title)
     flagged["gap"] = (flagged.price - flagged.peer_median).abs()
-    flagged = flagged.sort_values(["rank", "gap"], ascending=[True, False])
+    flagged["yearly_gap"] = flagged.gap * flagged.est_stays
+    by, ascending = (["yearly_gap", "gap"], False) if sort == "impact" else (["rank", "gap"], [True, False])
+    flagged = flagged.sort_values(by, ascending=ascending)
     return _clean({"total": len(flagged), "tested": len(tested), "by_confidence": counts,
                    "by_hospital": sorted(by_hospital, key=lambda r: -r["median_deviation"]),
-                   "items": _records(flagged.head(limit), ["drg", "title", "gap"]), "disclaimer": DISCLAIMER})
+                   "items": _records(flagged.head(limit), ["drg", "title", "gap", "est_stays", "yearly_gap"]),
+                   "yearly_high": flagged[flagged.deviation > 0].yearly_gap.sum(), "disclaimer": DISCLAIMER})
 
 
 @functools.lru_cache(maxsize=len(CLASSES))
@@ -180,6 +188,13 @@ def severity_inversions(payer_class="commercial", limit=50):
     found, labels = _inversions(payer_class), hospital_table().label
     return _clean({"total": len(found), "disclaimer": DISCLAIMER, "items": [
         {k: v for k, v in r.items() if k != "hospital_id"} | {"label": labels[r["hospital_id"]]} for r in found[:limit]]})
+
+
+def evaluation():
+    """Results of the planted-mistake test (python -m pricing.evaluate)."""
+    if not EVALUATION.exists():
+        raise DataMissing("The detection test has not been run. Run: python -m pricing.evaluate")
+    return json.loads(EVALUATION.read_text())
 
 
 def quality():
@@ -203,7 +218,8 @@ def quality():
 CSV_FIELDS = [("drg", "DRG"), ("title", "Description"), ("label", "Hospital"), ("state", "State"), ("size", "Size"),
               ("teaching", "Teaching"), ("price", "Price per case"), ("basis_label", "Price basis"),
               ("peer_count", "Other hospitals"), ("peer_median", "Median of other hospitals"), ("deviation", "Deviation %"),
-              ("medicare", "Medicare estimate"), ("confidence", "Flag confidence"), ("explanation", "Why flagged"),
+              ("medicare", "Medicare estimate"), ("est_stays", "Estimated Medicare stays a year"),
+              ("yearly_gap", "Estimated yearly gap"), ("confidence", "Flag confidence"), ("explanation", "Why flagged"),
               ("check_first", "Check first")]
 
 

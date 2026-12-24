@@ -1,19 +1,19 @@
-hospital_id,ccn,state,name,cms_name,beds,resident_ratio,wage_index,ccr,base_standard,base_hospital
-milford,220090,MA,Milford Regional Medical Center,Umass Memorial Health-Milford Regional Medical Ctr,148,0.0982,1.2884,0.626,8661.4,9220.02
-mtauburn,220002,MA,Mount Auburn Hospital,Mount Auburn Hospital,189,0.413,1.2884,0.561,8661.4,10553.72
-bmcsouth,220111,MA,Boston Medical Center South,Boston Medical Center-South,208,0.0262,1.2884,0.494,8661.4,9211.63
-bmcbrighton,220036,MA,Boston Medical Center Brighton,Boston Medical Center-Brighton,244,0.5962,1.2884,0.562,8661.4,11683.57
-bmc,220031,MA,Boston Medical Center,Boston Medical Center Corporation-,442,1.2865,1.2884,0.487,8661.4,14414.67
-lahey,220171,MA,Lahey Hospital & Medical Center,"Lahey Hospital & Medical Center, Burlington",343,0.4699,1.2884,0.506,8661.4,10600.03
-bidmc,220086,MA,Beth Israel Deaconess Medical Center,Beth Israel Deaconess Medical Center,705,0.8649,1.2884,0.489,8661.4,12268.73
-southshore,220100,MA,South Shore Hospital,South Shore Hospital,374,0.0,1.2884,0.596,8661.4,8820.08
-berkshire,220046,MA,Berkshire Medical Center,Berkshire Medical Center Inc - 1,238,0.3019,1.2884,0.502,8661.4,10348.66
-brockton,220052,MA,Signature Healthcare Brockton Hospital,Signature Healthcare Brockton Hospital,62,0.0895,1.2884,0.415,8661.4,9331.35
-uconn,070036,CT,UConn John Dempsey Hospital,John Dempsey Hospital Of The University Of Connect,165,1.3937,1.289,0.455,8664.27,13873.91
-johnson,070008,CT,Johnson Memorial Hospital,Johnson Memorial Hospital,44,0.0,1.289,0.52,8664.27,8728.68
-stmarys,070016,CT,Saint Marys Hospital,Saint Mary's Hospital,146,0.2519,1.289,0.262,8664.27,10238.91
-stfrancis,070002,CT,Saint Francis Hospital and Medical Center,Saint Francis Hospital & Medical Center,413,0.315,1.289,0.307,8664.27,10389.53
-lawrence,220010,MA,Merrimack Health Lawrence Hospital,Lawrence General Hospital,186,0.1332,1.2884,0.547,8661.4,9833.42
-harrington,220019,MA,UMass Memorial Health-Harrington Hospital,Umass Memorial Healh - Harrington Hospital,129,0.0,1.2884,0.475,8661.4,9178.88
-haclinton,220001,MA,HealthAlliance-Clinton Hospital,Health Alliance - Clinton Hospital,125,0.071,1.2884,0.399,8661.4,9376.83
-ummmc,220163,MA,UMass Memorial Medical Center,Umass Memorial Medical Center Inc,692,0.7862,1.2884,0.319,8661.4,12153.69
+hospital_id,ccn,state,name,cms_name,beds,resident_ratio,wage_index,ccr,base_standard,base_hospital,medicare_stays
+milford,220090,MA,Milford Regional Medical Center,Umass Memorial Health-Milford Regional Medical Ctr,148,0.0982,1.2884,0.626,8661.4,9220.02,3718
+mtauburn,220002,MA,Mount Auburn Hospital,Mount Auburn Hospital,189,0.413,1.2884,0.561,8661.4,10553.72,2908
+bmcsouth,220111,MA,Boston Medical Center South,Boston Medical Center-South,208,0.0262,1.2884,0.494,8661.4,9211.63,4251
+bmcbrighton,220036,MA,Boston Medical Center Brighton,Boston Medical Center-Brighton,244,0.5962,1.2884,0.562,8661.4,11683.57,2355
+bmc,220031,MA,Boston Medical Center,Boston Medical Center Corporation-,442,1.2865,1.2884,0.487,8661.4,14414.67,3013
+lahey,220171,MA,Lahey Hospital & Medical Center,"Lahey Hospital & Medical Center, Burlington",343,0.4699,1.2884,0.506,8661.4,10600.03,8998
+bidmc,220086,MA,Beth Israel Deaconess Medical Center,Beth Israel Deaconess Medical Center,705,0.8649,1.2884,0.489,8661.4,12268.73,10348
+southshore,220100,MA,South Shore Hospital,South Shore Hospital,374,0.0,1.2884,0.596,8661.4,8820.08,12314
+berkshire,220046,MA,Berkshire Medical Center,Berkshire Medical Center Inc - 1,238,0.3019,1.2884,0.502,8661.4,10348.66,4886
+brockton,220052,MA,Signature Healthcare Brockton Hospital,Signature Healthcare Brockton Hospital,62,0.0895,1.2884,0.415,8661.4,9331.35,237
+uconn,070036,CT,UConn John Dempsey Hospital,John Dempsey Hospital Of The University Of Connect,165,1.3937,1.289,0.455,8664.27,13873.91,2308
+johnson,070008,CT,Johnson Memorial Hospital,Johnson Memorial Hospital,44,0.0,1.289,0.52,8664.27,8728.68,272
+stmarys,070016,CT,Saint Marys Hospital,Saint Mary's Hospital,146,0.2519,1.289,0.262,8664.27,10238.91,1692
+stfrancis,070002,CT,Saint Francis Hospital and Medical Center,Saint Francis Hospital & Medical Center,413,0.315,1.289,0.307,8664.27,10389.53,3571
+lawrence,220010,MA,Merrimack Health Lawrence Hospital,Lawrence General Hospital,186,0.1332,1.2884,0.547,8661.4,9833.42,3206
+harrington,220019,MA,UMass Memorial Health-Harrington Hospital,Umass Memorial Healh - Harrington Hospital,129,0.0,1.2884,0.475,8661.4,9178.88,1414
+haclinton,220001,MA,HealthAlliance-Clinton Hospital,Health Alliance - Clinton Hospital,125,0.071,1.2884,0.399,8661.4,9376.83,2602
+ummmc,220163,MA,UMass Memorial Medical Center,Umass Memorial Medical Center Inc,692,0.7862,1.2884,0.319,8661.4,12153.69,10147

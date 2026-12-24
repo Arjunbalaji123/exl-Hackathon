@@ -53,10 +53,11 @@ def get_anomalies(
     f: dict = Depends(filters),
     confidence: Optional[Literal["high", "medium", "low"]] = None,
     direction: Optional[Literal["high", "low"]] = None,
+    sort: Literal["confidence", "impact"] = "confidence",
     limit: int = Query(50, ge=1, le=500),
 ):
-    """Prices that differ from other hospitals, strongest evidence first."""
-    return run(service.anomalies, **f, confidence=confidence, direction=direction, limit=limit)
+    """Prices that differ from other hospitals: strongest evidence, or largest estimated yearly gap, first."""
+    return run(service.anomalies, **f, confidence=confidence, direction=direction, sort=sort, limit=limit)
 
 
 @router.get("/severity")
@@ -71,6 +72,12 @@ def get_quality():
     return run(service.quality)
 
 
+@router.get("/evaluation")
+def get_evaluation():
+    """How many planted mistakes the detector caught."""
+    return run(service.evaluation)
+
+
 @router.get("/export")
 def export(drg: Optional[str] = Query(None, max_length=3), f: dict = Depends(filters)):
     """CSV report: one DRG's hospital comparison, or every flagged price when no DRG is given."""
@@ -78,6 +85,6 @@ def export(drg: Optional[str] = Query(None, max_length=3), f: dict = Depends(fil
         d = run(service.drg_detail, drg.zfill(3), **f)
         rows, name = [r | {"drg": d["drg"], "title": d["title"]} for r in d["hospitals"]], f"drg-{d['drg']}-benchmark"
     else:
-        rows, name = run(service.anomalies, **f, limit=100_000)["items"], "drg-anomalies"
+        rows, name = run(service.anomalies, **f, sort="impact", limit=100_000)["items"], "drg-anomalies"
     return Response(service.export_csv(rows), media_type="text/csv",
                     headers={"Content-Disposition": f'attachment; filename="{name}.csv"'})

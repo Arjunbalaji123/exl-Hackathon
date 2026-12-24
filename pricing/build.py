@@ -22,7 +22,7 @@ COLUMNS = FIELDS + ["payer_family", "payer_class", "status", "basis", "dollars_p
 
 def load_drgs():
     with open(ROOT / "data" / "reference" / "drg.csv", newline="") as f:
-        return {r["drg"]: r | {"weight": float(r["weight"]), "gmlos": float(r["gmlos"])} for r in csv.DictReader(f)}
+        return {r["drg"]: r | {"weight": float(r["weight"]), "gmlos": float(r["gmlos"]), "us_stays": int(r["us_stays"])} for r in csv.DictReader(f)}
 
 
 def build_one(hospital):

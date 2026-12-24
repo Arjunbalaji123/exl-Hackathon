@@ -226,7 +226,7 @@ def test_api_drg_is_consistent_and_anonymous(client):
 def test_api_never_returns_hospital_names(client):
     table = service.hospital_table()
     secrets = [s.lower() for s in [*table.name, *table.cms_name]] + [f'"{i}"' for i in table.index] + [str(c) for c in table.ccn]
-    for path in ("options", "drg/470", "anomalies?limit=500", "severity", "quality", "export", "export?drg=470"):
+    for path in ("options", "drg/470", "anomalies?limit=500", "severity", "quality", "evaluation", "export", "export?drg=470"):
         body = client.get(f"/api/benchmark/{path}").text.lower()
         assert not [s for s in secrets if s in body], path
 
@@ -250,3 +250,39 @@ def test_api_export_and_errors(client):
     assert client.get("/api/benchmark/drg/470", params={"size": "huge"}).status_code == 422
     empty = client.get("/api/benchmark/drg/470", params={"state": "ZZ"})
     assert empty.status_code == 200 and empty.json()["stats"] is None
+
+
+# ── Yearly gap and the planted-mistake test ──
+
+def test_yearly_gap_uses_the_hospitals_medicare_stays_and_the_national_mix(client):
+    import csv
+    drg = {r["drg"]: int(r["us_stays"]) for r in csv.DictReader(open("data/reference/drg.csv"))}
+    stays = {r["hospital_id"]: int(r["medicare_stays"]) for r in csv.DictReader(open("data/reference/hospitals.csv"))}
+    by_label = {label: stays[h] for h, label in service.hospital_table().label.items()}
+    d = client.get("/api/benchmark/anomalies", params={"sort": "impact", "limit": 500}).json()
+    assert len(d["items"]) == d["total"]
+    for i in d["items"]:
+        want = by_label[i["label"]] * drg[i["drg"]] / sum(drg.values())
+        assert i["est_stays"] == pytest.approx(want, abs=0.006)
+        assert i["yearly_gap"] == pytest.approx(abs(i["price"] - i["peer_median"]) * want, rel=1e-3, abs=1)
+    gaps = [i["yearly_gap"] for i in d["items"]]
+    assert gaps == sorted(gaps, reverse=True)
+    assert d["yearly_high"] == pytest.approx(sum(i["yearly_gap"] for i in d["items"] if i["deviation"] > 0), abs=1)
+    other = client.get("/api/benchmark/anomalies", params={"sort": "confidence", "limit": 500}).json()
+    assert {(i["label"], i["drg"]) for i in other["items"]} == {(i["label"], i["drg"]) for i in d["items"]}
+
+
+def test_planted_mistake_results_are_complete_and_repeatable(client):
+    from pricing import evaluate
+    d = client.get("/api/benchmark/evaluation").json()
+    assert [len(v["rows"]) for v in d["views"]] == [len(evaluate.MISTAKES)] * 2
+    for r in [r for v in d["views"] for r in v["rows"]]:
+        assert r["planted"] >= 200 and r["range"][0] <= r["caught_pct"] <= r["range"][1]
+        assert r["caught_pct"] == round(100 * r["caught"] / r["planted"], 1)
+    job = ("whole hospital", "x3", 3, 0)
+    assert evaluate.run(job) == evaluate.run(job)
+
+
+def test_wilson_range_matches_published_values():
+    from pricing.evaluate import wilson
+    assert wilson(10, 10) == [72.2, 100.0] and wilson(0, 10) == [0.0, 27.8] and wilson(50, 100) == [40.4, 59.6]

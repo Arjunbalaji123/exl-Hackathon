@@ -22,6 +22,7 @@ python -m pricing.download          # smaller files; --all for every hospital (~
 python -m pricing.reference         # Medicare weights, lengths of stay, base rates
 python -m pricing.build             # parse and convert (streams, so large files are fine)
 python -m pricing.market            # one price per hospital, DRG and payer
+python -m pricing.evaluate          # planted-mistake test (about a minute)
 ```
 
 | File | Contents |

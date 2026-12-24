@@ -5,11 +5,12 @@ import { BoxPlot, Histogram, HospitalChart, PayerChart, signed, usd } from '../c
 import { benchmarkService as svc, Confidence, Filters, Options, PayerClass } from '../services/benchmark';
 import './benchmark.css';
 
-type Tab = 'drg' | 'anomalies' | 'severity' | 'quality';
+type Tab = 'drg' | 'anomalies' | 'severity' | 'test' | 'quality';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'drg', label: 'Compare a DRG' },
   { id: 'anomalies', label: 'Unusual prices' },
   { id: 'severity', label: 'Severity check' },
+  { id: 'test', label: 'Detection test' },
   { id: 'quality', label: 'Data quality' },
 ];
 const CONFIDENCE: Record<Confidence, string> = { high: 'High', medium: 'Medium', low: 'Low' };
@@ -19,6 +20,9 @@ const title = (t: string) => {
   const s = t.toLowerCase().replace(/\b(mcc|cc|mv|ecmo|or|ami|hiv|cns|d&c)\b/g, m => (m === 'or' ? m : m.toUpperCase())).replace(/\bo\.r\./g, 'O.R.');
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
+
+/** Rounded, because these are estimates: $27.9M, $212K. */
+const rough = (v: number) => v.toLocaleString('en-US', { style: 'currency', currency: 'USD', notation: 'compact', maximumFractionDigits: 1 });
 
 const gap = (v: number) => `${Math.abs(v).toFixed(1)}% ${v < 0 ? 'below' : 'above'}`;
 
@@ -127,8 +131,9 @@ const DrgView: React.FC<{ drg: string; filters: Filters; options: Options }> = (
 const AnomalyView: React.FC<{ filters: Filters; onOpen: (d: string) => void }> = ({ filters, onOpen }) => {
   const [confidence, setConfidence] = useState('');
   const [direction, setDirection] = useState('');
+  const [sort, setSort] = useState('impact');
   const { data, error, isPlaceholderData } = useQuery({
-    queryKey: ['bm-anom', filters, confidence, direction], queryFn: () => svc.anomalies(filters, confidence, direction), placeholderData: keepPreviousData,
+    queryKey: ['bm-anom', filters, confidence, direction, sort], queryFn: () => svc.anomalies(filters, confidence, direction, sort), placeholderData: keepPreviousData,
   });
   if (error) return <Failure error={error} />;
   if (!data) return <div className="bm-panel">Testing every DRG…</div>;
@@ -151,19 +156,26 @@ const AnomalyView: React.FC<{ filters: Filters; onOpen: (d: string) => void }> =
             items={(['high', 'medium', 'low'] as const).map(c => ({ id: c, label: `${CONFIDENCE[c]} (${data.by_confidence[c] ?? 0})` }))} />
           <Select label="Direction" value={direction} any="High and low" onChange={setDirection}
             items={[{ id: 'high', label: 'Unusually high' }, { id: 'low', label: 'Unusually low' }]} />
+          <Select label="Order by" value={sort} onChange={setSort}
+            items={[{ id: 'impact', label: 'Largest yearly gap' }, { id: 'confidence', label: 'Strongest evidence' }]} />
         </div>
+        {data.yearly_high > 0 && <p style={{ marginBottom: '1rem' }}>The unusually high prices below are about <strong>{rough(data.yearly_high)}</strong> a year above other
+          hospitals’ typical prices, if each hospital had only its Medicare number of stays. This is a rough guide for deciding what to review first, not a savings figure.</p>}
         {data.items.length === 0 ? <p>Nothing is flagged with these filters.</p> : (
           <div className="bm-scroll"><table>
-            <thead><tr><th>DRG</th><th>Hospital</th><th className="num">Price</th><th className="num">Others' median</th><th className="num">Deviation</th><th>Confidence</th><th>Why it was flagged</th></tr></thead>
+            <thead><tr><th>DRG</th><th>Hospital</th><th className="num">Price</th><th className="num">Others' median</th><th className="num">Deviation</th><th className="num">Est. yearly gap</th><th>Confidence</th><th>Why it was flagged</th></tr></thead>
             <tbody>{data.items.map(r => (
               <tr key={r.drg + r.label}>
                 <td style={{ minWidth: 190 }}><button className="bm-link" onClick={() => onOpen(r.drg)}>{r.drg} – {title(r.title)}</button></td>
                 <td>{r.label}</td><td className="num">{usd(r.price)}</td><td className="num">{usd(r.peer_median!)}</td>
                 <td className="num">{signed(r.deviation!)}</td>
+                <td className="num" style={{ whiteSpace: 'nowrap' }}>{r.est_stays === 0 ? '–' : rough(r.yearly_gap)}<small>{r.est_stays === 0 ? 'no stay count' : r.est_stays < 1 ? 'under 1 stay' : `about ${Math.round(r.est_stays).toLocaleString()} stay${Math.round(r.est_stays) === 1 ? '' : 's'}`}</small></td>
                 <td><span className={`bm-badge ${r.confidence}`}>{CONFIDENCE[r.confidence!]}</span></td>
                 <td className="bm-why">{r.explanation}<small>{r.check_first}</small></td>
               </tr>))}</tbody>
           </table></div>)}
+        <p className="bm-note">Yearly gap = price gap × estimated Medicare stays. Stays are estimated from each hospital’s Medicare total and the national mix of DRGs, so they can be
+          far off for specialised care such as transplants. They do not include privately insured patients.</p>
         {data.total > data.items.length && <p className="bm-note">Showing the first {data.items.length}. Export the report for all of them.</p>}
       </section>
     </div>
@@ -188,6 +200,40 @@ const SeverityView: React.FC<{ cls: PayerClass; onOpen: (d: string) => void }> =
           </tr>))}</tbody>
       </table></div>}
     </section>
+  );
+};
+
+const VIEW_TEXT = {
+  'whole hospital': { h: 'Mistake affects every payer at one hospital', p: 'Checked with all payers combined.' },
+  'one payer': { h: 'Mistake affects a single payer', p: 'Checked with the filter set to that payer. With all payers combined, one wrong price can be hidden by the others.' },
+};
+
+const TestView: React.FC = () => {
+  const { data, error } = useQuery({ queryKey: ['bm-eval'], queryFn: svc.evaluation, staleTime: Infinity });
+  if (error) return <Failure error={error} />;
+  if (!data) return <div className="bm-panel">Loading…</div>;
+  return (
+    <>
+      <section className="bm-panel bm-callout bm-ok">
+        <h2>How many planted mistakes does it catch?</h2>
+        <p>Known mistakes were added to copies of the real commercial prices, and the benchmark was run on them. It catches large mistakes far more often than small ones.</p>
+        <p className="bm-note">This is not an accuracy score. It covers planted mistakes only, and does not show how many everyday flags are real errors.</p>
+      </section>
+      {data.views.map(v => (
+        <section className="bm-panel" key={v.view}>
+          <h2>{VIEW_TEXT[v.view].h}</h2>
+          <p className="bm-sub" style={{ marginBottom: '1rem' }}>{VIEW_TEXT[v.view].p}</p>
+          <div className="bm-scroll"><table>
+            <thead><tr><th>Mistake</th><th style={{ width: '35%' }}>Share caught</th><th className="num">Caught</th><th className="num">Planted</th><th className="num">Likely range</th></tr></thead>
+            <tbody>{v.rows.map(r => (
+              <tr key={r.mistake}><td>{r.mistake}</td>
+                <td><div className="bm-meter"><span style={{ width: `${r.caught_pct}%` }} /></div></td>
+                <td className="num"><strong>{Math.round(r.caught_pct)}%</strong></td><td className="num">{r.planted}</td>
+                <td className="num">{Math.round(r.range[0])}–{Math.round(r.range[1])}%</td></tr>))}</tbody>
+          </table></div>
+          <p className="bm-note">Correct prices newly flagged because of the planted mistakes: {v.new_alarms_pct}%.</p>
+        </section>))}
+    </>
   );
 };
 
@@ -242,7 +288,7 @@ export const DrgBenchmark: React.FC = () => {
           <nav className="dash-tabs" aria-label="Benchmark views">
             {TABS.map(t => <button key={t.id} className={`dash-tab ${tab === t.id ? 'active' : ''}`} aria-current={tab === t.id ? 'page' : undefined} onClick={() => setTab(t.id)}>{t.label}</button>)}
           </nav>
-          {tab !== 'quality' && (
+          {tab !== 'quality' && tab !== 'test' && (
             <div className="bm-panel bm-filters">
               <DrgPicker options={options} cls={filters.payer_class} value={drg} onPick={d => { setDrg(d); if (tab !== 'drg') setTab('drg'); }} />
               <Select label="Coverage type" value={filters.payer_class} items={options.payer_classes} onChange={v => set({ payer_class: v as PayerClass, payer: '' })} />
@@ -255,6 +301,7 @@ export const DrgBenchmark: React.FC = () => {
           {tab === 'drg' && <DrgView drg={drg} filters={filters} options={options} />}
           {tab === 'anomalies' && <AnomalyView filters={filters} onOpen={open} />}
           {tab === 'severity' && <SeverityView cls={filters.payer_class} onOpen={open} />}
+          {tab === 'test' && <TestView />}
           {tab === 'quality' && <QualityView />}
           <p className="bm-sub">{options.disclaimer}</p>
         </>

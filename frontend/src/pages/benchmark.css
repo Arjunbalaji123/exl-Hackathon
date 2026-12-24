@@ -71,7 +71,7 @@ html.light .bm { --bm-1: #257de0; --bm-1-soft: rgba(37, 125, 224, .22); --bm-fla
 .bm td strong { white-space: nowrap; }
 .bm .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .bm-why { min-width: 340px; }
-.bm-why small { display: block; margin-top: .25rem; color: var(--text-secondary); font-size: .8rem; }
+.bm-why small, .bm td.num small { display: block; margin-top: .25rem; color: var(--text-secondary); font-size: .8rem; }
 .bm-badge { display: inline-block; white-space: nowrap; font-size: .75rem; font-weight: 600; padding: .1rem .5rem; border-radius: 6px; border: 1px solid var(--border-hover); }
 .bm-badge.high { border-color: var(--bm-flagc); }
 .bm-badge.high::before { content: '⚑ '; color: var(--bm-flagc); }
@@ -93,3 +93,5 @@ html.light .bm { --bm-1: #257de0; --bm-1-soft: rgba(37, 125, 224, .22); --bm-fla
   .bm-axis .bm-tick:nth-child(even) { display: none; }
   .bm-row { grid-template-columns: 96px 1fr 62px; gap: .5rem; }
 }
+.bm-meter { height: 10px; min-width: 90px; border-radius: 5px; background: var(--bm-1-soft); overflow: hidden; }
+.bm-meter span { display: block; height: 100%; background: var(--bm-1); border-radius: 0 4px 4px 0; }

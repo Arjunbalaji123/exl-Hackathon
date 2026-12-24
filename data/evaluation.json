@@ -1,0 +1,186 @@
+{
+ "rounds": 6,
+ "seed": 2026,
+ "views": [
+  {
+   "view": "whole hospital",
+   "rows": [
+    {
+     "mistake": "Decimal point slipped: 10 times too high",
+     "planted": 300,
+     "caught": 298,
+     "caught_pct": 99.3,
+     "range": [
+      97.6,
+      99.8
+     ],
+     "set_aside": 5,
+     "strong": 254
+    },
+    {
+     "mistake": "3 times too high",
+     "planted": 300,
+     "caught": 250,
+     "caught_pct": 83.3,
+     "range": [
+      78.7,
+      87.1
+     ],
+     "set_aside": 0,
+     "strong": 179
+    },
+    {
+     "mistake": "2 times too high",
+     "planted": 300,
+     "caught": 145,
+     "caught_pct": 48.3,
+     "range": [
+      42.7,
+      54.0
+     ],
+     "set_aside": 0,
+     "strong": 73
+    },
+    {
+     "mistake": "1.5 times too high",
+     "planted": 300,
+     "caught": 61,
+     "caught_pct": 20.3,
+     "range": [
+      16.2,
+      25.2
+     ],
+     "set_aside": 0,
+     "strong": 38
+    },
+    {
+     "mistake": "Half the right price",
+     "planted": 300,
+     "caught": 121,
+     "caught_pct": 40.3,
+     "range": [
+      34.9,
+      46.0
+     ],
+     "set_aside": 0,
+     "strong": 56
+    },
+    {
+     "mistake": "Daily rate entered as a full stay",
+     "planted": 300,
+     "caught": 258,
+     "caught_pct": 86.0,
+     "range": [
+      81.6,
+      89.5
+     ],
+     "set_aside": 53,
+     "strong": 156
+    },
+    {
+     "mistake": "Decimal point slipped: a tenth of the price",
+     "planted": 300,
+     "caught": 300,
+     "caught_pct": 100.0,
+     "range": [
+      98.7,
+      100.0
+     ],
+     "set_aside": 292,
+     "strong": 7
+    }
+   ],
+   "new_alarms_pct": 0.03
+  },
+  {
+   "view": "one payer",
+   "rows": [
+    {
+     "mistake": "Decimal point slipped: 10 times too high",
+     "planted": 300,
+     "caught": 286,
+     "caught_pct": 95.3,
+     "range": [
+      92.3,
+      97.2
+     ],
+     "set_aside": 41,
+     "strong": 229
+    },
+    {
+     "mistake": "3 times too high",
+     "planted": 300,
+     "caught": 176,
+     "caught_pct": 58.7,
+     "range": [
+      53.0,
+      64.1
+     ],
+     "set_aside": 0,
+     "strong": 126
+    },
+    {
+     "mistake": "2 times too high",
+     "planted": 300,
+     "caught": 132,
+     "caught_pct": 44.0,
+     "range": [
+      38.5,
+      49.7
+     ],
+     "set_aside": 0,
+     "strong": 84
+    },
+    {
+     "mistake": "1.5 times too high",
+     "planted": 300,
+     "caught": 55,
+     "caught_pct": 18.3,
+     "range": [
+      14.4,
+      23.1
+     ],
+     "set_aside": 0,
+     "strong": 32
+    },
+    {
+     "mistake": "Half the right price",
+     "planted": 300,
+     "caught": 132,
+     "caught_pct": 44.0,
+     "range": [
+      38.5,
+      49.7
+     ],
+     "set_aside": 5,
+     "strong": 87
+    },
+    {
+     "mistake": "Daily rate entered as a full stay",
+     "planted": 300,
+     "caught": 193,
+     "caught_pct": 64.3,
+     "range": [
+      58.8,
+      69.5
+     ],
+     "set_aside": 41,
+     "strong": 110
+    },
+    {
+     "mistake": "Decimal point slipped: a tenth of the price",
+     "planted": 300,
+     "caught": 287,
+     "caught_pct": 95.7,
+     "range": [
+      92.7,
+      97.5
+     ],
+     "set_aside": 253,
+     "strong": 28
+    }
+   ],
+   "new_alarms_pct": 0.18
+  }
+ ]
+}

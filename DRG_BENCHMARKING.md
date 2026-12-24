@@ -42,8 +42,9 @@ payers, flags unusual prices, and explains each flag in plain English. It is par
 | Benchmark statistics | Statistics row above the charts |
 | Export comparison report | CSV download for one DRG, or for all flagged prices |
 
-Two tabs go beyond the list: **Severity check** (a more severe DRG priced below a milder one) and
-**Data quality** (what each hospital file contained and what was set aside).
+Three tabs go beyond the list: **Severity check** (a more severe DRG priced below a milder one),
+**Detection test** (how many planted mistakes are caught) and **Data quality** (what each hospital file
+contained and what was set aside).
 
 ## 3. How it works
 
@@ -95,6 +96,35 @@ Medicare. Some payer types, such as veterans' and behavioral-health plans, are a
 - A price based on one payer is capped at low confidence. Prices based on paid medians or on a
   percentage of charges are capped at medium.
 - A hospital that is dearer or cheaper on most DRGs is reported once, as a hospital-wide pattern.
+
+### How many mistakes does it catch?
+
+There is no public list of hospital prices confirmed to be wrong, so real accuracy cannot be measured.
+Instead, 300 mistakes of each kind were planted in copies of the real commercial prices.
+
+| Planted mistake | Caught when every payer is affected | Caught when one payer is affected |
+|---|---|---|
+| Decimal point slipped, 10 times too high | 99% | 95% |
+| 3 times too high | 83% | 59% |
+| 2 times too high | 48% | 44% |
+| 1.5 times too high | 20% | 18% |
+| Half the right price | 40% | 44% |
+| Daily rate entered as a full stay | 86% | 64% |
+| Decimal point slipped, a tenth of the price | 100% | 96% |
+
+- The one-payer column applies when the payer filter is set to that payer.
+- "Caught" includes prices set aside for being far outside Medicare's range.
+- Planting the mistakes caused under 0.2% of the other prices to be newly flagged.
+- **This is not an accuracy score.** It does not show how many everyday flags are real errors.
+
+### Which flags to review first
+Flags can be ordered by estimated yearly gap: the price gap times the estimated number of Medicare stays.
+Stays are the hospital's total Medicare stays spread across DRGs in the national proportions, both from CMS
+FY2026 files. CMS's actual counts per hospital and DRG are on a site that blocks automated downloads.
+
+The unusually high commercial prices come to about $28 million a year on this basis. That is a rough guide
+for ordering reviews, **not a savings figure**. It uses Medicare stays, not privately insured ones, and can be far off for
+specialised care such as transplants.
 
 ### Note on the example in the requirements
 The example gives a median of $18,000 and says Hospital C ($32,000) is +77.8%. The median of all four
@@ -156,6 +186,7 @@ published as a full-stay price. This has not been confirmed.
 | `pricing/reference.py` | Medicare weights and base rates |
 | `pricing/build.py`, `market.py` | Produce the final dataset |
 | `pricing/benchmark.py` | Statistics, outlier detection and explanations |
+| `pricing/evaluate.py` | Planted-mistake test |
 | `pricing/service.py`, `api/routers/benchmark.py` | API |
 | `frontend/src/pages/DrgBenchmark.tsx` | Dashboard |
 | `data/` | Final prices, quality report and reference tables |
@@ -167,6 +198,7 @@ published as a full-stay price. This has not been confirmed.
 | `/drg/{code}` | Statistics and comparisons for one DRG |
 | `/anomalies` | Flagged prices with explanations |
 | `/severity` | Severity inversions |
+| `/evaluation` | Results of the planted-mistake test |
 | `/quality` | What each file contained |
 | `/export` | CSV report |
 
@@ -182,7 +214,7 @@ Open http://localhost:5173/benchmark. Steps for rebuilding the data are in `pric
 
 ## 8. Testing
 
-- All 48 benchmark tests pass. They cover file reading, conversion, statistics, detection, the API and
+- All 51 tests in `test_pricing.py` pass. They cover file reading, conversion, statistics, detection, the API and
   hiding hospital names.
 - The dashboard was checked in a browser in light, dark and mobile views.
 - All 196 existing MediVerify tests pass. Four had been failing because of a shared test record, which
@@ -200,6 +232,6 @@ Open http://localhost:5173/benchmark. Steps for rebuilding the data are in `pric
 
 ## 10. Possible next steps
 
-1. Add the 6 hospitals already registered but not downloaded.
+1. Add the 4 hospitals already registered but not downloaded.
 2. Investigate Hospital L's repeated $6,860 rate.
-3. Link prices to payer coverage policies (Problem Statement 1), which has not been started.
+3. Link prices to payer coverage policies (Problem Statement 1), planned in `POLICY_BENCHMARKING_PLAN.md`.

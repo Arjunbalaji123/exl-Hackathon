@@ -735,26 +735,44 @@ class Database:
         WHERE id = %s AND claim_id = %s
         RETURNING is_validated;
         """
+        # Same scoring as ClaimsService.submit_claim: +0.25 per open price flag, +0.30 when the
+        # bill does not add up (beyond $1 or 1%). Evidence on an item cannot clear the latter.
         recalc_sql = """
         WITH item_stats AS (
-            SELECT COUNT(*) FILTER (WHERE NOT is_validated AND NOT is_overturned) as flagged_count
+            SELECT COUNT(*) FILTER (WHERE NOT is_validated AND NOT is_overturned) AS flagged_count,
+                   COALESCE(BOOL_OR(ABS(total_price - quantity * unit_price)
+                                    > GREATEST(1, 0.01 * quantity * unit_price)), FALSE) AS bad_line,
+                   COALESCE(SUM(total_price), 0) AS items_total
             FROM bill_items
             WHERE claim_id = %s
+        ), scored AS (
+            SELECT c.claim_id, s.flagged_count, m.mismatch,
+                   LEAST(ROUND(0.05 + s.flagged_count * 0.25 + CASE WHEN m.mismatch THEN 0.30 ELSE 0 END, 2), 1.00) AS score
+            FROM claims c
+            CROSS JOIN item_stats s
+            CROSS JOIN LATERAL (
+                SELECT s.bad_line OR ABS(c.total_amount - s.items_total) > GREATEST(1, 0.01 * s.items_total) AS mismatch
+            ) m
+            WHERE c.claim_id = %s
         )
         UPDATE claims
-        SET fraud_score = LEAST(ROUND(0.05 + (SELECT flagged_count FROM item_stats) * 0.25, 2), 1.00),
-            fraud_risk_level = CASE 
-                WHEN (0.05 + (SELECT flagged_count FROM item_stats) * 0.25) < 0.35 THEN 'low'
-                WHEN (0.05 + (SELECT flagged_count FROM item_stats) * 0.25) < 0.70 THEN 'medium'
-                WHEN (0.05 + (SELECT flagged_count FROM item_stats) * 0.25) < 0.90 THEN 'high'
+        SET fraud_score = scored.score,
+            fraud_risk_level = CASE
+                WHEN scored.score < 0.35 THEN 'low'
+                WHEN scored.score < 0.70 THEN 'medium'
+                WHEN scored.score < 0.90 THEN 'high'
                 ELSE 'critical'
             END,
-            ai_verification_result = CASE 
-                WHEN (SELECT flagged_count FROM item_stats) = 0 THEN 'Claim validated. All pricing deviations are within acceptable ranges or overturned with evidence.'
-                ELSE 'Flagged alert. ' || (SELECT flagged_count FROM item_stats) || ' item(s) exceed standard pricing limits by >30%. Recommended for audit.'
-            END
-        WHERE claim_id = %s
-        RETURNING claim_id;
+            ai_verification_result =
+                CASE WHEN scored.mismatch THEN 'Billing mismatch: the claim total and its items do not add up. ' ELSE '' END ||
+                CASE
+                    WHEN scored.flagged_count > 0 THEN 'Flagged alert. ' || scored.flagged_count || ' item(s) exceed standard pricing limits by >30%%. Recommended for audit.'
+                    WHEN scored.mismatch THEN 'Recommended for standard review.'
+                    ELSE 'Claim validated. All pricing deviations are within acceptable ranges or overturned with evidence.'
+                END
+        FROM scored
+        WHERE claims.claim_id = scored.claim_id
+        RETURNING claims.claim_id;
         """
         with self._cursor() as cur:
             cur.execute(update_item_sql, (evidence, item_id, claim_id))

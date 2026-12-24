@@ -31,6 +31,7 @@ from fastapi import APIRouter, Depends, HTTPException, Path, status
 from fastapi.concurrency import run_in_threadpool
 
 from api.provider_auth import (
+    PROVIDER_TOKEN_SECONDS,
     create_provider_token,
     get_client_db,
     verify_provider_token,
@@ -101,7 +102,7 @@ async def get_access_token(
     return TokenResponse(
         access_token=token,
         token_type="bearer",
-        expires_in=3600,
+        expires_in=PROVIDER_TOKEN_SECONDS,
         scope=body.scope,
     )
 

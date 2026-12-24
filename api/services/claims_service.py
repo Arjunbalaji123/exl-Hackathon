@@ -1,14 +1,20 @@
 from __future__ import annotations
 
 import logging
+import threading
 import uuid
 from typing import Any, List, Optional
 from datetime import datetime, timezone
 from fastapi import HTTPException, status
+from psycopg2.errors import ForeignKeyViolation
 
 from ledger.audit import AuditAction, AuditStatus  # BUG-015 fix: use enums
 
 logger = logging.getLogger(__name__)
+
+# Checking that a claim is still pending and then changing it must be one step, or two
+# insurers could decide it at once. Like the ledger's own lock, this covers one server process.
+_decision_lock = threading.Lock()
 
 
 class ClaimsService:
@@ -52,10 +58,10 @@ class ClaimsService:
             is_validated = True
             xai_reason = None
             
-            if standard_price is not None:
+            if standard_price:  # a price of 0 means no usable reference price
                 # Calculate deviation percentage
                 deviation = (item.unit_price - standard_price) / standard_price
-                if deviation > 0.30:
+                if round(deviation, 6) > 0.30:  # rounded, so exactly 30% is not flagged by float error
                     is_validated = False
                     flagged_count += 1
                     xai_reason = f"Price exceeds standard rate (${standard_price:.2f}) by >30% ({deviation * 100:.1f}% deviation)"
@@ -77,6 +83,10 @@ class ClaimsService:
         base_fraud = 0.05
         # Add +0.25 per flagged item
         base_fraud += flagged_count * 0.25
+        # A bill that does not add up always needs a reviewer: +0.30 lifts it out of "low"
+        billing_mismatch = self._billing_mismatch(req)
+        if billing_mismatch:
+            base_fraud += 0.30
         
         fraud_score = min(round(base_fraud, 2), 1.00)
         
@@ -94,6 +104,9 @@ class ClaimsService:
             fraud_risk_level = "critical"
             ai_result = "CRITICAL WARNING: Significant billing deviations detected from an unverified hospital provider. Fraud profile matching active patterns."
 
+        if billing_mismatch:
+            ai_result = f"{billing_mismatch} {ai_result}"
+
         claim_record = {
             "claim_id": claim_id,
             "claim_number": claim_number,
@@ -108,7 +121,13 @@ class ClaimsService:
             "blockchain_verified": False
         }
         
-        success = self._db.insert_claim(claim_record, processed_items)
+        try:
+            success = self._db.insert_claim(claim_record, processed_items)
+        except ForeignKeyViolation:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Unknown patient identifier."
+            )
         if not success:
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -134,6 +153,23 @@ class ClaimsService:
             "message": "Claim submitted successfully and pending audit review."
         }
 
+    @staticmethod
+    def _billing_mismatch(req: Any) -> str | None:
+        """Explain why the bill does not add up, or return None. Allows $1 or 1% for rounding."""
+        def differs(stated: float, expected: float) -> bool:
+            return not abs(stated - expected) <= max(1.0, 0.01 * abs(expected))
+
+        for item in req.bill_items:
+            expected = item.quantity * item.unit_price
+            if differs(item.total_price, expected):
+                return (f"Billing mismatch: '{item.bill_item_name}' is billed at ${item.total_price:,.2f}, "
+                        f"but quantity x unit price is ${expected:,.2f}.")
+        items_total = sum(item.total_price for item in req.bill_items)
+        if differs(req.total_amount, items_total):
+            return (f"Billing mismatch: the claim total is ${req.total_amount:,.2f}, "
+                    f"but its items add up to ${items_total:,.2f}.")
+        return None
+
     def fetch_user_claims(self, user_id: str, user_type: str) -> List[dict]:
         return self._db.fetch_claims_by_user(user_id, user_type)
 
@@ -147,6 +183,10 @@ class ClaimsService:
         return claim
 
     def submit_evidence(self, claim_id: str, item_id: int, evidence: str) -> dict:
+        with _decision_lock:
+            return self._submit_evidence(claim_id, item_id, evidence)
+
+    def _submit_evidence(self, claim_id: str, item_id: int, evidence: str) -> dict:
         claim = self._db.fetch_claim_by_id(claim_id)
         if not claim:
             raise HTTPException(
@@ -154,6 +194,12 @@ class ClaimsService:
                 detail="Claim not found."
             )
         
+        if claim["claim_status"] != "pending":
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Claim is already in {claim['claim_status']} state."
+            )
+
         success = self._db.submit_evidence(claim_id, item_id, evidence)
         if not success:
             raise HTTPException(
@@ -167,6 +213,10 @@ class ClaimsService:
         }
 
     def approve_claim(self, claim_id: str, actor_id: str) -> dict:
+        with _decision_lock:
+            return self._approve_claim(claim_id, actor_id)
+
+    def _approve_claim(self, claim_id: str, actor_id: str) -> dict:
         claim = self._db.fetch_claim_by_id(claim_id)
         if not claim:
             raise HTTPException(
@@ -225,6 +275,10 @@ class ClaimsService:
         }
 
     def reject_claim(self, claim_id: str, reason: str, actor_id: str) -> dict:
+        with _decision_lock:
+            return self._reject_claim(claim_id, reason, actor_id)
+
+    def _reject_claim(self, claim_id: str, reason: str, actor_id: str) -> dict:
         claim = self._db.fetch_claim_by_id(claim_id)
         if not claim:
             raise HTTPException(

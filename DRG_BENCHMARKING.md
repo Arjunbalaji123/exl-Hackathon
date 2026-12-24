@@ -185,8 +185,8 @@ Open http://localhost:5173/benchmark. Steps for rebuilding the data are in `pric
 - All 48 benchmark tests pass. They cover file reading, conversion, statistics, detection, the API and
   hiding hospital names.
 - The dashboard was checked in a browser in light, dark and mobile views.
-- The existing MediVerify tests gave the same result before and after: 192 pass, and 4 fail in
-  `test_provider_api.py`.
+- All 196 existing MediVerify tests pass. Four had been failing because of a shared test record, which
+  has been fixed. The benchmark work did not cause them.
 
 ## 9. Limits
 

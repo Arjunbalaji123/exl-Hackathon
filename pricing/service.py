@@ -131,6 +131,11 @@ def drg_detail(drg, payer_class="commercial", payer=None, state=None, size=None,
     info = drgs.loc[drg]
     out = {"drg": drg, "title": info.title, "weight": info.weight, "gmlos": info.gmlos, "disclaimer": DISCLAIMER,
            "min_peers": bm.MIN_PEERS, "stats": None, "hospitals": [], "payers": [], "prices": [], "histogram": []}
+    # The payer chart ignores the payer filter: a comparison needs the others.
+    for name, g in _filter(payer_class, None, state, size, teaching).query("drg == @drg").groupby("payer"):
+        out["payers"].append({"payer": name, "hospitals": len(g), "median": g.price.median(),
+                              "min": g.price.min(), "max": g.price.max()})
+    out["payers"].sort(key=lambda r: -r["median"])
     frame = _detected(payer_class, payer, state, size, teaching)
     if frame.empty or drg not in set(frame.drg):
         return _clean(out)
@@ -139,11 +144,6 @@ def drg_detail(drg, payer_class="commercial", payer=None, state=None, size=None,
     out |= {"stats": bm.describe(hospitals.price), "hospitals": _records(hospitals),
             "histogram": histogram(prices.price),
             "prices": prices[["label", "payer", "price", "basis"]].sort_values("price").to_dict("records")}
-    # The payer chart ignores the payer filter: a comparison needs the others.
-    for name, g in _filter(payer_class, None, state, size, teaching).query("drg == @drg").groupby("payer"):
-        out["payers"].append({"payer": name, "hospitals": len(g), "median": g.price.median(),
-                              "min": g.price.min(), "max": g.price.max()})
-    out["payers"].sort(key=lambda r: -r["median"])
     return _clean(out)
 
 

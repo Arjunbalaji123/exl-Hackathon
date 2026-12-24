@@ -5,6 +5,7 @@ import hashlib
 import hmac
 import json
 import logging
+import os
 import time
 import uuid
 from typing import Any, List, Optional
@@ -37,8 +38,8 @@ JWT_EXPIRY_SECONDS = 86_400
 # JWT helpers
 # ─────────────────────────────────────────────────────────────────────────────
 
-def encode_jwt(payload: dict) -> str:
-    """Sign and encode a JWT with a 24-hour expiry."""
+def encode_jwt(payload: dict, expires_in: int = JWT_EXPIRY_SECONDS) -> str:
+    """Sign and encode a JWT that expires after ``expires_in`` seconds (default 24 hours)."""
     try:
         secret = _get_jwt_secret()
     except ValueError as exc:
@@ -48,7 +49,7 @@ def encode_jwt(payload: dict) -> str:
     full_payload = {
         **payload,
         "iat": int(time.time()),
-        "exp": int(time.time()) + JWT_EXPIRY_SECONDS,
+        "exp": int(time.time()) + expires_in,
     }
     header = {"alg": "HS256", "typ": "JWT"}
     header_json  = json.dumps(header,       separators=(",", ":"))
@@ -172,6 +173,12 @@ class UsersService:
         self._db = db
 
     def register(self, req: Any) -> dict:
+        # Sign-up is public, so it must not hand out reviewing or admin rights.
+        if req.user_type not in ("patient", "hospital"):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Insurer and admin accounts must be assigned by an administrator.",
+            )
         user_id     = f"{req.user_type.upper()}-{uuid.uuid4().hex[:6]}"
         is_verified = False if req.user_type == "hospital" else True
         password_hashed = hash_password(req.password)
@@ -209,7 +216,8 @@ class UsersService:
         }
 
     def login(self, req: Any) -> dict:
-        user = self._db.fetch_user_by_email(req.email)
+        # Emails are stored in lowercase; the exact match keeps any older mixed-case account working.
+        user = self._db.fetch_user_by_email(req.email) or self._db.fetch_user_by_email(req.email.lower())
         if not user or not verify_password(req.password, user["password_hash"]):
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,

@@ -80,7 +80,8 @@ html.light .bm { --bm-1: #257de0; --bm-1-soft: rgba(37, 125, 224, .22); --bm-fla
 .bm-tools { display: flex; gap: .75rem; margin-bottom: 1rem; flex-wrap: wrap; }
 .bm-tools label { font-size: .75rem; font-weight: 600; color: var(--text-secondary); width: 190px; }
 .bm a.btn { text-decoration: none; }
-.bm-loading { opacity: .55; transition: opacity .15s; }
+.bm-loading > :not(.bm-updating) { opacity: .4; }
+.bm-updating { font-size: .85rem; font-weight: 600; }
 @media (max-width: 1000px) {
   .bm-two { grid-template-columns: 1fr; }
   .bm-filters { grid-template-columns: 1fr 1fr; }

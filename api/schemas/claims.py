@@ -13,10 +13,10 @@ class BillItemRequest(BaseModel):
 
 
 class ClaimSubmitRequest(BaseModel):
-    patient_id: str
-    hospital_id: str
-    total_amount: float
-    bill_items: List[BillItemRequest]
+    patient_id: str = Field(..., min_length=1)
+    hospital_id: str = Field(..., min_length=1)
+    total_amount: float = Field(..., ge=0.0)
+    bill_items: List[BillItemRequest] = Field(..., min_length=1)
 
 
 class ClaimSubmitResponse(BaseModel):
@@ -44,7 +44,7 @@ class ActionResponse(BaseModel):
 
 class EvidenceSubmitRequest(BaseModel):
     item_id: int
-    evidence: str
+    evidence: str = Field(..., pattern=r"\S", description="Explanation; must not be blank")
 
 
 class BillItemResponse(BaseModel):

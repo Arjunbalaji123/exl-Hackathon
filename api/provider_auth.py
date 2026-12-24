@@ -83,6 +83,9 @@ def get_client_db() -> Dict[str, str]:
 # Token creation
 # ─────────────────────────────────────────────────────────────────────────────
 
+PROVIDER_TOKEN_SECONDS = 3600  # also reported to clients as `expires_in`
+
+
 def create_provider_token(client_id: str, scope: str | None = None) -> str:
     """Mint a short-lived HS256 JWT for a verified external client."""
     payload: dict = {
@@ -91,7 +94,7 @@ def create_provider_token(client_id: str, scope: str | None = None) -> str:
     }
     if scope:
         payload["scope"] = scope
-    return encode_jwt(payload)
+    return encode_jwt(payload, expires_in=PROVIDER_TOKEN_SECONDS)
 
 
 # ─────────────────────────────────────────────────────────────────────────────

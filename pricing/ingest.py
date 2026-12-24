@@ -159,10 +159,10 @@ def read_json(path, stats):
     with open_mrf(path) as f:
         for n, it in enumerate(ijson.items(f, "standard_charge_information.item"), start=1):
             stats["rows_read"] += 1
-            drg = pick_drg([(text(c.get("code")), text(c.get("type"))) for c in it.get("code_information", [])], stats)
+            drg = pick_drg([(text(c.get("code")), text(c.get("type"))) for c in it.get("code_information") or []], stats)
             if drg is None:
                 continue
-            for sc in it.get("standard_charges", []):
+            for sc in it.get("standard_charges") or []:
                 base = {"source_row": n, "drg": drg, "description": text(it.get("description")),
                         "setting": text(sc.get("setting")), "billing_class": text(sc.get("billing_class")),
                         "modifiers": ",".join(map(text, sc.get("modifier_code") or [])),

@@ -72,6 +72,7 @@ const DrgView: React.FC<{ drg: string; filters: Filters; options: Options }> = (
   const enough = s.count > data.min_peers;
   return (
     <div className={isPlaceholderData ? 'bm-loading' : ''} style={{ display: 'contents' }}>
+      {isPlaceholderData && <p className="bm-updating" role="status">Updating prices…</p>}
       <section className={`bm-panel bm-callout ${flagged.length ? '' : 'bm-ok'}`}>
         <h2>DRG {data.drg}: {title(data.title)}</h2>
         <p>
@@ -126,14 +127,15 @@ const DrgView: React.FC<{ drg: string; filters: Filters; options: Options }> = (
 const AnomalyView: React.FC<{ filters: Filters; onOpen: (d: string) => void }> = ({ filters, onOpen }) => {
   const [confidence, setConfidence] = useState('');
   const [direction, setDirection] = useState('');
-  const { data, error } = useQuery({
+  const { data, error, isPlaceholderData } = useQuery({
     queryKey: ['bm-anom', filters, confidence, direction], queryFn: () => svc.anomalies(filters, confidence, direction), placeholderData: keepPreviousData,
   });
   if (error) return <Failure error={error} />;
   if (!data) return <div className="bm-panel">Testing every DRG…</div>;
   const wide = data.by_hospital.filter(h => h.tested >= 20 && Math.abs(h.median_deviation) >= 25);
   return (
-    <>
+    <div className={isPlaceholderData ? 'bm-loading' : ''} style={{ display: 'contents' }}>
+      {isPlaceholderData && <p className="bm-updating" role="status">Updating prices…</p>}
       {wide.length > 0 && (
         <section className="bm-panel bm-callout">
           <h2>Hospitals that differ across the board</h2>
@@ -164,7 +166,7 @@ const AnomalyView: React.FC<{ filters: Filters; onOpen: (d: string) => void }> =
           </table></div>)}
         {data.total > data.items.length && <p className="bm-note">Showing the first {data.items.length}. Export the report for all of them.</p>}
       </section>
-    </>
+    </div>
   );
 };
 

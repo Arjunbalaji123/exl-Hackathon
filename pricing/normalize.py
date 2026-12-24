@@ -2,6 +2,7 @@
 
 No row is dropped silently: every row gets a `status`, and only `ok` rows are analysed.
 """
+import math
 import re
 
 PLACEHOLDER_HIGH = 9_999_999
@@ -9,7 +10,7 @@ PLACEHOLDER_HIGH = 9_999_999
 PAYERS = [  # first match wins
     ("Blue Cross MA", r"blue cross.*\bma\b|bcbs\s*(of\s*)?ma\b|bcbsma|(blue cross|bcbs).*mass"),
     ("Anthem", r"anthem"), ("Blue Cross (other)", r"blue cross|bcbs|\bblue\b"),
-    ("UnitedHealthcare", r"united|\buhc\b|optum|\bumr\b|oxford"), ("Aetna", r"aetna|meritain"),
+    ("UnitedHealthcare", r"united\s*health|united behavioral|\buhc\b|optum|\bumr\b|oxford"), ("Aetna", r"aetna|meritain"),
     ("Cigna", r"cigna"), ("Humana", r"humana"), ("Harvard Pilgrim", r"harvard|hphc|\bhpi\b"),
     ("Tufts", r"tufts"), ("Point32Health", r"point\s*32"),
     ("Mass General Brigham HP", r"mass general|\bmgb|allways|neighborhood health"),
@@ -34,7 +35,7 @@ def payer_family(payer, plan=""):
 def payer_class(payer, plan=""):
     # "MA" alone is not read as Medicare Advantage: in these files it usually means Massachusetts.
     t = f"{payer} {plan}".lower()
-    if re.search(r"auto(mobile)?\b|motor|workers|work comp|liability|\btricare|veteran|\bva(ccn)?\b|champ|triwest|"
+    if re.search(r"auto(mobile)?\b|motor|\bworkers\W*comp|work comp|liability|\btricare|veteran|\bva(ccn)?\b|champ|triwest|"
                  r"healthnet federal|hospice|prison|correction|\bpace\b|other government|traditional medicare|"
                  r"self.?pay|\bgrants?\b|other commercial|usfhp|us family|mbhp|beacon|carelon|magellan|optum bh|behavioral", t):
         return "other"  # includes behavioral-health carve-outs, which list psychiatric rates on every DRG
@@ -51,9 +52,10 @@ def payer_class(payer, plan=""):
 def number(text):
     t = re.sub(r"[$,%\s]", "", str(text or ""))
     try:
-        return float(t) if t else None
+        value = float(t) if t else None
     except ValueError:
         return None
+    return value if value is not None and math.isfinite(value) else None  # float() accepts "nan" and "inf"
 
 
 def is_placeholder(value):

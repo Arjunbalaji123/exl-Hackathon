@@ -21,6 +21,7 @@ import os
 from contextlib import asynccontextmanager
 from typing import AsyncGenerator, List
 
+import psycopg2
 from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.exceptions import RequestValidationError
@@ -41,6 +42,7 @@ from ledger.db import Database
 from ledger.settings import get_settings
 from ledger.verifier import BillVerifier
 
+from api.services.audit_service import AuditReportCache
 from api.middleware import RequestLoggingMiddleware, RateLimitMiddleware
 from api.ws import ConnectionManager
 from api.routers import ledger as ledger_router
@@ -110,6 +112,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         app.state.ledger             = ledger
         app.state.verifier           = verifier
         app.state.audit_logger       = audit_logger
+        app.state.audit_report_cache = AuditReportCache()
         app.state.connection_manager = connection_manager
         app.state.settings           = settings
 
@@ -260,6 +263,21 @@ def _register_exception_handlers(app: FastAPI) -> None:
             content={
                 "error":  "Validation error",
                 "detail": first.get("msg", "Invalid input"),
+                "code":   422,
+            },
+        )
+
+    @app.exception_handler(psycopg2.DataError)
+    async def unstorable_value_handler(
+        request: Request, exc: psycopg2.DataError
+    ) -> JSONResponse:
+        """Text too long for its column, a number out of range, or characters the database cannot hold."""
+        logger.warning("Unstorable value on %s: %s", request.url.path, exc)
+        return JSONResponse(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            content={
+                "error":  "Validation error",
+                "detail": "A value is too long, too large, or contains characters that cannot be stored.",
                 "code":   422,
             },
         )

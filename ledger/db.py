@@ -19,6 +19,7 @@ Connection model
 from __future__ import annotations
 
 import logging
+import threading
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from typing import Generator, Iterator, List, Optional
@@ -187,6 +188,7 @@ LIMIT 1;
 
 _POOL_MIN = 1
 _POOL_MAX = 10
+_POOL_WAIT_SECONDS = 30
 
 
 class Database:
@@ -197,6 +199,8 @@ class Database:
         self._pool_min = pool_min
         self._pool_max = pool_max
         self._pool: Optional[psycopg2.pool.ThreadedConnectionPool] = None
+        # psycopg2's pool raises when it is empty; this makes extra requests wait their turn.
+        self._slots = threading.BoundedSemaphore(pool_max)
 
     # ------------------------------------------------------------------
     # Connection lifecycle
@@ -253,9 +257,23 @@ class Database:
         self.close()
 
     @contextmanager
+    def _slot(self) -> Generator:
+        if not self._slots.acquire(timeout=_POOL_WAIT_SECONDS):
+            raise RuntimeError("Timed out waiting for a free database connection.")
+        try:
+            yield
+        finally:
+            self._slots.release()
+
+    @contextmanager
     def _cursor(self) -> Generator:
         if self._pool is None or self._pool.closed:
             raise RuntimeError("Database pool is not open. Call connect() first.")
+        with self._slot(), self._pooled_cursor() as cur:
+            yield cur
+
+    @contextmanager
+    def _pooled_cursor(self) -> Generator:
         conn = self._pool.getconn()
         try:
             conn.autocommit = False
@@ -263,6 +281,10 @@ class Database:
             try:
                 yield cur
                 conn.commit()
+            except ValueError as exc:
+                # psycopg2 raises ValueError for text PostgreSQL cannot hold (NUL, half a surrogate pair)
+                conn.rollback()
+                raise psycopg2.DataError(str(exc)) from exc
             except Exception:
                 conn.rollback()
                 raise
@@ -414,6 +436,10 @@ class Database:
     ) -> Iterator[List[LedgerRecord]]:
         if self._pool is None or self._pool.closed:
             raise RuntimeError("Database pool is not open.")
+        with self._slot():
+            yield from self._stream_blocks(batch_size)
+
+    def _stream_blocks(self, batch_size: int) -> Iterator[List[LedgerRecord]]:
         conn = self._pool.getconn()
         try:
             conn.autocommit = False
@@ -512,10 +538,10 @@ class Database:
             rows = cur.fetchall()
         return [dict(r) for r in rows]
 
-    def count_audit_events(self) -> int:
-        sql = "SELECT COUNT(*) AS n FROM audit_log;"
+    def count_audit_events(self, action: Optional[str] = None) -> int:
+        sql = "SELECT COUNT(*) AS n FROM audit_log WHERE %(action)s::text IS NULL OR action = %(action)s;"
         with self._cursor() as cur:
-            cur.execute(sql)
+            cur.execute(sql, {"action": action})
             row = cur.fetchone()
         return int(row["n"]) if row else 0
 
@@ -817,7 +843,7 @@ class Database:
         LEFT JOIN claims c ON h.user_id = c.hospital_id
         WHERE h.user_type = 'hospital'
         GROUP BY h.user_id, h.full_name
-        ORDER BY avg_fraud_score DESC;
+        ORDER BY avg_fraud_score DESC NULLS LAST;
         """
         with self._cursor() as cur:
             cur.execute(sql)
@@ -846,6 +872,8 @@ def _row_to_record(row: dict) -> LedgerRecord:
         ts = datetime.fromisoformat(ts)
     if ts.tzinfo is None:
         ts = ts.replace(tzinfo=timezone.utc)
+    # Block hashes cover the UTC text of the timestamp, but PostgreSQL returns the session's time zone.
+    ts = ts.astimezone(timezone.utc)
     return LedgerRecord(
         index=int(row["index"]),
         timestamp=ts,

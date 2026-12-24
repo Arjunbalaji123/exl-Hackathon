@@ -40,6 +40,7 @@ class AuditReportCache:
     completed_at: Optional[datetime]           = field(default=None)
     is_running:   bool                         = field(default=False)
     error:        Optional[str]                = field(default=None)
+    lock:         Any                          = field(default_factory=threading.Lock, repr=False)
 
     def age_seconds(self) -> float:
         """Seconds since the last completed scan, or infinity if never run."""
@@ -53,13 +54,14 @@ class AuditReportCache:
 class AuditService:
     """Wraps AuditAnalyzer and AuditLogger for the API layer."""
 
-    def __init__(self, db: Any, ledger: Any, audit_logger: AuditLogger) -> None:
+    def __init__(self, db: Any, ledger: Any, audit_logger: AuditLogger,
+                 cache: Optional[AuditReportCache] = None) -> None:
         self._db           = db
         self._ledger       = ledger
         self._audit_logger = audit_logger
-        # Shared mutable cache — access guarded by _cache_lock
-        self._cache      = AuditReportCache()
-        self._cache_lock = threading.Lock()
+        # A service is built per request, so the cache must be passed in to outlive it.
+        self._cache      = cache or AuditReportCache()
+        self._cache_lock = self._cache.lock
 
     # ── GET /audit/report ─────────────────────────────────────────────────────
 
@@ -119,7 +121,7 @@ class AuditService:
 
         try:
             rows  = self._db.fetch_audit_events(action=action, limit=limit, offset=offset)
-            total = self._db.count_audit_events()
+            total = self._db.count_audit_events(action) if action else self._db.count_audit_events()
         except Exception as exc:
             logger.error("fetch_audit_events failed: %s", exc, exc_info=True)
             raise HTTPException(

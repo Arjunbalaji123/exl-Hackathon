@@ -12,6 +12,8 @@ from typing import Any, Dict, Optional
 from fastapi import HTTPException, status
 
 from ledger.audit import AuditAction, AuditLogger, AuditStatus
+from psycopg2.errors import UniqueViolation
+
 from ledger.bill_hasher import BillHasher, DuplicateBillError, InvalidBillError
 from ledger.blockchain import BlockchainLedger
 from ledger.verifier import BillVerifier
@@ -76,6 +78,12 @@ class LedgerService:
         # 2. Append to blockchain ledger
         try:
             record = self._ledger.add_record(bill)
+        except UniqueViolation:
+            # The same bill was added by another request after the check above.
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"Bill already exists in ledger (hash: {hash_result.hash[:16]}…)",
+            )
         except RuntimeError as exc:
             logger.error("add_bill persistence error: %s", exc, exc_info=True)
             raise HTTPException(

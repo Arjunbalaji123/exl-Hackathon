@@ -23,6 +23,7 @@ PAYERS = [  # first match wins
 def payer_family(payer, plan=""):
     generic = None
     for text in (payer.lower(), plan.lower()):
+        text = re.sub(r"[\s\-]+", " ", text)  # "United-Healthcare" is "United Healthcare"
         for name, pattern in PAYERS:
             if re.search(pattern, text):
                 if name != "Blue Cross (other)":
@@ -49,13 +50,20 @@ def payer_class(payer, plan=""):
     return "commercial"
 
 
-def number(text):
-    t = re.sub(r"[$,%\s]", "", str(text or ""))
+AMOUNT = re.compile(r"\s*[-+]?\s*\$?\s*[-+]?((?:\d{1,3}(?:,\d{3})+|\d+)?(?:\.\d*)?(?:e[-+]?\d+)?)\s*(%?)\s*", re.I)
+
+
+def number(text, percent=False):
+    """Read one amount. Two numbers in a cell, or a percentage where dollars belong, is not an amount."""
+    text = str(text or "")
+    m = AMOUNT.fullmatch(text)
+    if not m or (m[2] and not percent):
+        return None
     try:
-        value = float(t) if t else None
+        value = float(re.sub(r"[$,%\s]", "", text))
     except ValueError:
         return None
-    return value if value is not None and math.isfinite(value) else None  # float() accepts "nan" and "inf"
+    return value if math.isfinite(value) else None
 
 
 def is_placeholder(value):
@@ -71,7 +79,7 @@ def normalize(row, drg_ref):
     out |= {"payer_family": payer_family(payer, plan) if payer else "", "status": "ok", "basis": "",
             "payer_class": payer_class(payer, plan) if payer else "", "dollars_per_case": None}
     for f in ("gross", "cash", "dollar", "pct", "median", "p10", "p90"):
-        out[f] = number(row.get(f))
+        out[f] = number(row.get(f), percent=f == "pct")
 
     def stop(status):
         out["status"] = status

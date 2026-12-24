@@ -56,6 +56,7 @@ def get_audit_service(request: Request) -> AuditService:
         db=request.app.state.db,
         ledger=request.app.state.ledger,
         audit_logger=request.app.state.audit_logger,
+        cache=request.app.state.audit_report_cache,
     )
 
 

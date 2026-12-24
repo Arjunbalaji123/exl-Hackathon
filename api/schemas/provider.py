@@ -53,8 +53,8 @@ class ProviderBillItem(BaseModel):
     bill_category: str = Field(..., example="Radiology")
     bill_item_name: str = Field(..., example="MRI Scan")
     quantity: int = Field(default=1, ge=1)
-    unit_price: float = Field(..., ge=0.0, example=850.00)
-    total_price: float = Field(..., ge=0.0, example=850.00)
+    unit_price: float = Field(..., ge=0.0, allow_inf_nan=False, example=850.00)
+    total_price: float = Field(..., ge=0.0, allow_inf_nan=False, example=850.00)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -77,7 +77,7 @@ class ProviderRecordCreate(BaseModel):
         description="MediVerify hospital user identifier.",
         example="HOSPITAL-001",
     )
-    total_amount: float = Field(..., ge=0.0, example=1500.00)
+    total_amount: float = Field(..., ge=0.0, allow_inf_nan=False, example=1500.00)
     bill_items: List[ProviderBillItem] = Field(
         ...,
         description="At least one itemised bill line.",

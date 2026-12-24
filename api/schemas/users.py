@@ -27,7 +27,8 @@ class UserRegisterRequest(BaseModel):
 
 class UserLoginRequest(BaseModel):
     email: str = Field(..., pattern=r"^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$", max_length=256, description="User email address")
-    password: str = Field(..., max_length=128, description="User password")
+    password: str = Field(..., min_length=1, max_length=128, description="User password")
+    user_type: str = Field(..., min_length=1, max_length=32, description="Selected login portal role (verified against database)")
 
 
 class UserInfo(BaseModel):
@@ -36,6 +37,7 @@ class UserInfo(BaseModel):
     user_type: str
     full_name: str
     is_verified: bool
+    is_active: bool = True
 
 
 class UserAuthResponse(BaseModel):

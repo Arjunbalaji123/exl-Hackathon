@@ -4,7 +4,8 @@ import logging
 from typing import List
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
-from api.dependencies import get_users_service, get_current_user
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from api.dependencies import get_users_service, get_current_user, security
 from api.schemas.users import (
     UserRegisterRequest,
     UserLoginRequest,
@@ -15,7 +16,7 @@ from api.schemas.users import (
     UserRoleUpdateRequest,
     PaginatedUserResponse,
 )
-from api.services.users_service import UsersService
+from api.services.users_service import UsersService, revoke_jwt
 
 logger = logging.getLogger(__name__)
 
@@ -39,13 +40,45 @@ def register(
     "/auth/login",
     response_model=UserAuthResponse,
     status_code=status.HTTP_200_OK,
-    summary="Log in with email and password",
+    summary="Log in with email, password, and selected login portal role",
 )
 def login(
     body: UserLoginRequest,
     svc: UsersService = Depends(get_users_service),
 ) -> dict:
     return svc.login(body)
+
+
+@router.get(
+    "/auth/me",
+    response_model=UserInfo,
+    status_code=status.HTTP_200_OK,
+    summary="Return authoritative authenticated user profile from database",
+)
+def get_me(
+    current_user: dict = Depends(get_current_user),
+) -> dict:
+    return {
+        "user_id": current_user["user_id"],
+        "email": current_user["email"],
+        "user_type": current_user["user_type"],
+        "full_name": current_user["full_name"],
+        "is_verified": bool(current_user.get("is_verified", True)),
+        "is_active": bool(current_user.get("is_active", True)),
+    }
+
+
+@router.post(
+    "/auth/logout",
+    response_model=UserVerifyResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Revoke the current bearer JWT token server-side",
+)
+def logout(
+    cred: HTTPAuthorizationCredentials = Depends(security),
+) -> dict:
+    revoke_jwt(cred.credentials)
+    return {"success": True, "message": "Logged out successfully."}
 
 
 @router.get(

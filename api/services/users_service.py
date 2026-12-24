@@ -6,14 +6,54 @@ import hmac
 import json
 import logging
 import os
+import threading
 import time
 import uuid
-from typing import Any, List, Optional
+from typing import Any, Dict, List, Optional
 
 from fastapi import HTTPException, status
 from ledger.settings import get_settings
 
 logger = logging.getLogger(__name__)
+
+# Authoritative allowed roles in MediVerify
+ALLOWED_ROLES = frozenset({"patient", "hospital", "insurer", "admin"})
+
+# Generic authentication failure message (prevents account / role enumeration)
+GENERIC_AUTH_ERROR = "Invalid credentials or access not permitted for this login portal."
+
+# Server-side revoked token IDs (jti -> exp timestamp)
+_REVOKED_TOKENS: Dict[str, float] = {}
+_REVOKED_LOCK = threading.Lock()
+
+
+def revoke_jwt(token: str) -> bool:
+    """Revoke a JWT by recording its jti until natural expiry."""
+    payload = decode_jwt(token)
+    if not payload or "jti" not in payload:
+        return False
+    exp = float(payload.get("exp", time.time() + JWT_EXPIRY_SECONDS))
+    now = time.time()
+    with _REVOKED_LOCK:
+        # Opportunistically prune expired entries
+        expired = [k for k, v in _REVOKED_TOKENS.items() if v < now]
+        for k in expired:
+            _REVOKED_TOKENS.pop(k, None)
+        _REVOKED_TOKENS[str(payload["jti"])] = exp
+    return True
+
+
+def is_jti_revoked(jti: Optional[str]) -> bool:
+    if not jti:
+        return False
+    with _REVOKED_LOCK:
+        exp = _REVOKED_TOKENS.get(str(jti))
+        if exp is None:
+            return False
+        if exp < time.time():
+            _REVOKED_TOKENS.pop(str(jti), None)
+            return False
+        return True
 
 # ── JWT secret loaded from centralized settings (Pydantic-validated) ──────────
 def _get_jwt_secret() -> str:
@@ -46,10 +86,12 @@ def encode_jwt(payload: dict) -> str:
         logger.error("Cannot encode JWT: %s", exc)
         raise ValueError(f"JWT configuration error: {exc}") from exc
 
+    now = int(time.time())
     full_payload = {
         **payload,
-        "iat": int(time.time()),
-        "exp": int(time.time()) + JWT_EXPIRY_SECONDS,
+        "jti": uuid.uuid4().hex,
+        "iat": now,
+        "exp": now + JWT_EXPIRY_SECONDS,
     }
     header = {"alg": "HS256", "typ": "JWT"}
     header_json  = json.dumps(header,       separators=(",", ":"))
@@ -104,6 +146,11 @@ def decode_jwt(token: str) -> dict:
         # 3. Check expiry
         if payload.get("exp", 0) < time.time():
             logger.debug("JWT token has expired (exp: %s)", payload.get("exp"))
+            return {}
+
+        # 4. Check server-side revocation (logout invalidation)
+        if is_jti_revoked(payload.get("jti")):
+            logger.debug("JWT token has been revoked (logout).")
             return {}
 
         return payload
@@ -173,17 +220,26 @@ class UsersService:
         self._db = db
 
     def register(self, req: Any) -> dict:
-        user_id     = f"{req.user_type.upper()}-{uuid.uuid4().hex[:6]}"
-        is_verified = False if req.user_type == "hospital" else True
+        norm_email = req.email.strip().lower()
+        requested_role = str(req.user_type).strip().lower()
+        if requested_role not in ALLOWED_ROLES:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invalid account role.",
+            )
+
+        user_id     = f"{requested_role.upper()}-{uuid.uuid4().hex[:6]}"
+        is_verified = False if requested_role == "hospital" else True
         password_hashed = hash_password(req.password)
 
         user_record = {
             "user_id":       user_id,
-            "email":         req.email,
+            "email":         norm_email,
             "password_hash": password_hashed,
-            "user_type":     req.user_type,
-            "full_name":     req.full_name,
+            "user_type":     requested_role,
+            "full_name":     req.full_name.strip(),
             "is_verified":   is_verified,
+            "is_active":     True,
         }
 
         success = self._db.insert_user(user_record)
@@ -195,38 +251,77 @@ class UsersService:
 
         token = encode_jwt({
             "user_id":   user_id,
-            "email":     req.email,
-            "user_type": req.user_type,
+            "email":     norm_email,
+            "user_type": requested_role,
         })
         return {
             "success":     True,
             "user_id":     user_id,
-            "email":       req.email,
-            "user_type":   req.user_type,
-            "full_name":   req.full_name,
+            "email":       norm_email,
+            "user_type":   requested_role,
+            "full_name":   user_record["full_name"],
             "is_verified": is_verified,
             "token":       token,
             "message":     "User registered successfully.",
         }
 
     def login(self, req: Any) -> dict:
-        user = self._db.fetch_user_by_email(req.email)
+        # 1. Validate requested login portal role strictly
+        raw_role = getattr(req, "user_type", None)
+        if not raw_role or not str(raw_role).strip():
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=GENERIC_AUTH_ERROR,
+            )
+        portal_role = str(raw_role).strip().lower()
+        if portal_role not in ALLOWED_ROLES:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=GENERIC_AUTH_ERROR,
+            )
+
+        # 2. Retrieve authoritative user record from database (case-insensitive email)
+        norm_email = str(req.email or "").strip().lower()
+        user = self._db.fetch_user_by_email(norm_email)
         if not user or not verify_password(req.password, user["password_hash"]):
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid email or password.",
+                detail=GENERIC_AUTH_ERROR,
             )
 
+        # 3. Verify account is active (never authenticate disabled accounts)
+        if user.get("is_active", True) is False:
+            logger.warning("Blocked login for disabled account user_id=%s", user.get("user_id"))
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=GENERIC_AUTH_ERROR,
+            )
+
+        # 4. Enforce strict portal role isolation against DB role (NEVER trust frontend role)
+        stored_role = str(user.get("user_type") or "").strip().lower()
+        if stored_role not in ALLOWED_ROLES or stored_role != portal_role:
+            logger.warning(
+                "Blocked cross-role login attempt | user_id=%s stored_role=%s portal_role=%s",
+                user.get("user_id"),
+                stored_role,
+                portal_role,
+            )
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=GENERIC_AUTH_ERROR,
+            )
+
+        # 5. Mint JWT only after ALL checks pass, using verified DB identity & role
         token = encode_jwt({
             "user_id":   user["user_id"],
             "email":     user["email"],
-            "user_type": user["user_type"],
+            "user_type": stored_role,
         })
         return {
             "success":     True,
             "user_id":     user["user_id"],
             "email":       user["email"],
-            "user_type":   user["user_type"],
+            "user_type":   stored_role,
             "full_name":   user["full_name"],
             "is_verified": user["is_verified"],
             "token":       token,

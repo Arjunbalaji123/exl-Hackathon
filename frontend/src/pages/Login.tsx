@@ -71,35 +71,52 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
   const [userType, setUserType] = useState<RoleId>('patient');
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
 
   const activeIndex = ROLES.findIndex((r) => r.id === userType);
   const activeRole = ROLES[activeIndex];
 
-  const handleRoleChange = (id: RoleId) => setUserType(id);
+  const handleRoleChange = (id: RoleId) => {
+    // Switching login portals clears stale form inputs and errors to prevent cross-role reuse
+    setUserType(id);
+    setEmail('');
+    setPassword('');
+    setAuthError(null);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email || !password) {
-      toast.warning('Please enter your email and password.');
+    setAuthError(null);
+    if (!email.trim() || !password) {
+      const msg = 'Please enter your email and password.';
+      setAuthError(msg);
+      toast.warning(msg);
       return;
     }
     setIsLoading(true);
     try {
       if (isRegister) {
-        if (!fullName) {
-          toast.warning('Please enter your full name.');
+        if (!fullName.trim()) {
+          const msg = 'Please enter your full name.';
+          setAuthError(msg);
+          toast.warning(msg);
           setIsLoading(false);
           return;
         }
-        await authService.register(email, password, userType, fullName);
+        await authService.register(email.trim(), password, userType, fullName.trim());
         toast.success('Registration successful!');
       } else {
-        await authService.login(email, password);
+        await authService.login(email.trim(), password, userType);
         toast.success('Login successful!');
       }
       onLoginSuccess();
     } catch (err: any) {
-      toast.error(err.response?.data?.detail || 'Authentication failed');
+      const msg =
+        err?.response?.data?.detail ||
+        err?.message ||
+        'Invalid credentials or access not permitted for this login portal.';
+      setAuthError(msg);
+      toast.error(msg);
     } finally {
       setIsLoading(false);
     }
@@ -449,7 +466,8 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
                 <div style={{ position: 'relative', width: '100%' }}>
                   <input
                     type="email"
-                    placeholder="insurer@healthclaim.com"
+                    placeholder={`${userType}@example.com`}
+                    autoComplete="off"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     style={{
@@ -565,6 +583,22 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
 
           {/* Submit button & toggle row */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginTop: '0.5rem' }}>
+            {authError && (
+              <div
+                role="alert"
+                style={{
+                  padding: '0.75rem 1rem',
+                  borderRadius: '10px',
+                  background: '#FEF2F2',
+                  border: '1px solid #FECACA',
+                  color: '#B91C1C',
+                  fontSize: '0.88rem',
+                  fontWeight: 600,
+                }}
+              >
+                {authError}
+              </div>
+            )}
             <button
               type="submit"
               form="login-auth-form"

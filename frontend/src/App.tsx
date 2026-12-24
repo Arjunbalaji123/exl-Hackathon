@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
@@ -20,16 +20,37 @@ const AppContent: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  // Auth state — seeded from localStorage on first render
-  const [user, setUser] = useState<User | null>(() => authService.getCurrentUser());
+  // Authoritative session state — always verified against GET /api/auth/me on mount
+  const [user, setUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState<boolean>(false);
+
+  useEffect(() => {
+    let active = true;
+    authService.verifySession().then((verified) => {
+      if (!active) return;
+      setUser(verified);
+      setAuthReady(true);
+    });
+    const onExpired = () => {
+      setUser(null);
+      queryClient.clear();
+      navigate('/login', { replace: true });
+    };
+    window.addEventListener('auth-expired', onExpired);
+    return () => {
+      active = false;
+      window.removeEventListener('auth-expired', onExpired);
+    };
+  }, [navigate]);
 
   /**
-   * Called by AppRouter → Login after a successful authentication.
-   * Re-reads the user from localStorage and navigates to their dashboard.
+   * Called by AppRouter → Login after a successful backend-verified login.
+   * Re-reads the verified user from localStorage and navigates to their dashboard.
    */
   const handleLoginSuccess = useCallback(() => {
     const curr = authService.getCurrentUser();
     if (curr) {
+      queryClient.clear();
       setUser(curr);
       navigate(`/dashboard/${curr.user_type}`, { replace: true });
     }
@@ -37,11 +58,20 @@ const AppContent: React.FC = () => {
 
   /**
    * Called by Navbar → Logout button.
-   * Clears auth state; Navbar itself calls navigate('/') after this.
+   * Clears auth state and cached query data so back navigation cannot leak data.
    */
   const handleLogout = useCallback(() => {
+    queryClient.clear();
     setUser(null);
   }, []);
+
+  if (!authReady && location.pathname.startsWith('/dashboard')) {
+    return (
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-primary)', color: 'var(--text-muted)' }}>
+        Verifying session…
+      </div>
+    );
+  }
 
   // Routes where the app-shell Navbar should NOT appear
   // (landing page '/' and login page '/login' have their own headers)
@@ -72,7 +102,7 @@ const AppContent: React.FC = () => {
           paddingTop: !hideNavbar && user ? '0' : undefined,
         }}
       >
-        <AppRouter onLoginSuccess={handleLoginSuccess} />
+        <AppRouter currentUser={user} onLoginSuccess={handleLoginSuccess} />
       </main>
 
       {/* ── Footer ── */}

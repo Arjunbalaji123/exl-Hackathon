@@ -14,6 +14,7 @@ from api.services.ledger_service import LedgerService
 from api.services.audit_service import AuditService
 from api.services.users_service import UsersService, decode_jwt
 from api.services.claims_service import ClaimsService
+from api.services.mrf_service import MRFService
 
 logger = logging.getLogger(__name__)
 
@@ -71,6 +72,11 @@ def get_claims_service(request: Request) -> ClaimsService:
         ledger=request.app.state.ledger,
         audit_logger=request.app.state.audit_logger
     )
+
+
+def get_mrf_service(request: Request) -> MRFService:
+    """Compose and return the Hospital MRF ingestion service."""
+    return MRFService(db=request.app.state.db)
 
 
 def get_current_user(

@@ -113,3 +113,33 @@ export interface DeepAuditResponse {
   checked_at: string;
   summary: string;
 }
+
+export interface MRFFile {
+  id: string;
+  file_name: string;
+  file_type: string;
+  hospital_name?: string;
+  schema_version?: string;
+  source_type: string;
+  source_url?: string;
+  file_hash: string;
+  file_size: number;
+  record_count: number;
+  processing_status: string;
+  created_at: string;
+}
+
+export interface MRFQuality {
+  file_id: string;
+  total_records: number;
+  valid_records: number;
+  warning_records: number;
+  rejected_records: number;
+  overall_quality: number;
+  structural_quality: number;
+  financial_quality: number;
+  code_quality: number;
+  payer_quality: number;
+  errors: Record<string, unknown>[];
+  warnings: Record<string, unknown>[];
+}

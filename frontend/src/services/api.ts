@@ -9,6 +9,8 @@ import {
   LedgerAuditResponse,
   LedgerVerifyResponse,
   DeepAuditResponse,
+  MRFFile,
+  MRFQuality,
 } from '../types';
 
 // In development, use relative URLs so the Vite proxy handles requests (no CORS).
@@ -157,6 +159,46 @@ export const claimsService = {
     const res = await api.get('/claims/hospitals/performance');
     return res.data;
   }
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Hospital MRF Ingestion Service
+// ─────────────────────────────────────────────────────────────────────────────
+export const mrfService = {
+  async upload(file: File, hospitalName?: string): Promise<{ file: MRFFile; job: unknown }> {
+    const form = new FormData();
+    form.append('file', file);
+    if (hospitalName) form.append('hospital_name', hospitalName);
+    const res = await api.post('/mrf/upload', form, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return res.data;
+  },
+
+  async ingestUrl(sourceUrl: string, hospitalName?: string): Promise<{ file: MRFFile; job: unknown }> {
+    const res = await api.post('/mrf/ingest-url', { source_url: sourceUrl, hospital_name: hospitalName });
+    return res.data;
+  },
+
+  async listFiles(): Promise<MRFFile[]> {
+    const res = await api.get('/mrf/files');
+    return res.data;
+  },
+
+  async getQuality(fileId: string): Promise<MRFQuality> {
+    const res = await api.get(`/mrf/${fileId}/quality`);
+    return res.data;
+  },
+
+  async getPreview(fileId: string): Promise<Record<string, unknown>[]> {
+    const res = await api.get(`/mrf/${fileId}/preview`);
+    return res.data;
+  },
+
+  async reprocess(fileId: string): Promise<unknown> {
+    const res = await api.post(`/mrf/${fileId}/reprocess`);
+    return res.data;
+  },
 };
 
 // ─────────────────────────────────────────────────────────────────────────────

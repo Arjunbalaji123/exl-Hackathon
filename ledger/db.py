@@ -129,6 +129,84 @@ CREATE TABLE IF NOT EXISTS standard_pricing (
     bill_item_name   VARCHAR(256) NOT NULL UNIQUE,
     standard_price   NUMERIC      NOT NULL
 );
+
+-- ── Hospital MRF ingestion ─────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS mrf_files (
+    id                  VARCHAR(64) PRIMARY KEY,
+    file_name           VARCHAR(512) NOT NULL,
+    file_type           VARCHAR(16) NOT NULL,
+    hospital_name       VARCHAR(512),
+    schema_version      VARCHAR(64),
+    source_type         VARCHAR(32) NOT NULL,
+    source_url          TEXT,
+    file_hash           CHAR(64) NOT NULL UNIQUE,
+    file_size           BIGINT NOT NULL,
+    raw_payload         BYTEA,
+    record_count        INTEGER NOT NULL DEFAULT 0,
+    processing_status   VARCHAR(32) NOT NULL DEFAULT 'DETECTED',
+    created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS mrf_ingestion_jobs (
+    id                  VARCHAR(64) PRIMARY KEY,
+    mrf_file_id         VARCHAR(64) NOT NULL REFERENCES mrf_files(id) ON DELETE CASCADE,
+    status              VARCHAR(32) NOT NULL,
+    progress            INTEGER NOT NULL DEFAULT 0,
+    records_processed   INTEGER NOT NULL DEFAULT 0,
+    records_normalized  INTEGER NOT NULL DEFAULT 0,
+    errors              INTEGER NOT NULL DEFAULT 0,
+    warnings            INTEGER NOT NULL DEFAULT 0,
+    message             TEXT,
+    started_at          TIMESTAMPTZ NOT NULL,
+    completed_at        TIMESTAMPTZ
+);
+
+CREATE TABLE IF NOT EXISTS mrf_hospital_prices (
+    id                      VARCHAR(64) PRIMARY KEY,
+    mrf_file_id             VARCHAR(64) NOT NULL REFERENCES mrf_files(id) ON DELETE CASCADE,
+    hospital_name           VARCHAR(512),
+    payer_name              VARCHAR(512),
+    plan_name               VARCHAR(512),
+    billing_code            VARCHAR(128),
+    billing_code_type       VARCHAR(128),
+    drg_code                VARCHAR(128),
+    service_description     TEXT,
+    setting                 VARCHAR(32) NOT NULL,
+    price_type              VARCHAR(64) NOT NULL,
+    price_representation    VARCHAR(32) NOT NULL,
+    price_amount            NUMERIC,
+    price_percentage        NUMERIC,
+    price_algorithm         TEXT,
+    currency                VARCHAR(16),
+    validation_status       VARCHAR(32) NOT NULL,
+    quality_score           INTEGER NOT NULL,
+    is_benchmark_eligible   BOOLEAN NOT NULL,
+    errors                  JSONB NOT NULL DEFAULT '[]'::jsonb,
+    warnings                JSONB NOT NULL DEFAULT '[]'::jsonb,
+    source_record_index     INTEGER NOT NULL,
+    original_record         JSONB NOT NULL DEFAULT '{}'::jsonb,
+    created_at              TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_mrf_prices_drg ON mrf_hospital_prices(drg_code);
+CREATE INDEX IF NOT EXISTS idx_mrf_prices_hospital ON mrf_hospital_prices(hospital_name);
+CREATE INDEX IF NOT EXISTS idx_mrf_prices_payer ON mrf_hospital_prices(payer_name);
+
+CREATE TABLE IF NOT EXISTS mrf_quality_reports (
+    mrf_file_id             VARCHAR(64) PRIMARY KEY REFERENCES mrf_files(id) ON DELETE CASCADE,
+    total_records           INTEGER NOT NULL,
+    valid_records           INTEGER NOT NULL,
+    warning_records         INTEGER NOT NULL,
+    rejected_records        INTEGER NOT NULL,
+    overall_quality         INTEGER NOT NULL,
+    structural_quality      INTEGER NOT NULL,
+    financial_quality       INTEGER NOT NULL,
+    code_quality            INTEGER NOT NULL,
+    payer_quality           INTEGER NOT NULL,
+    errors                  JSONB NOT NULL DEFAULT '[]'::jsonb,
+    warnings                JSONB NOT NULL DEFAULT '[]'::jsonb,
+    created_at              TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
 """
 
 _INSERT_SQL = """
@@ -782,7 +860,230 @@ class Database:
             cur.execute(sql, (price, id))
             return cur.fetchone() is not None
 
+    # ── Hospital MRF ingestion CRUD ──────────────────────────────────────────
+
+    def insert_mrf_file(self, record: dict) -> None:
+        sql = """
+        INSERT INTO mrf_files
+            (id, file_name, file_type, hospital_name, schema_version, source_type,
+             source_url, file_hash, file_size, raw_payload, record_count, processing_status)
+        VALUES
+            (%(id)s, %(file_name)s, %(file_type)s, %(hospital_name)s, %(schema_version)s,
+             %(source_type)s, %(source_url)s, %(file_hash)s, %(file_size)s, %(raw_payload)s,
+             %(record_count)s, %(processing_status)s);
+        """
+        params = dict(record)
+        params["raw_payload"] = record.get("raw_payload")
+        with self._cursor() as cur:
+            cur.execute(sql, params)
+
+    def find_mrf_file_by_hash(self, file_hash: str) -> Optional[dict]:
+        with self._cursor() as cur:
+            cur.execute("SELECT * FROM mrf_files WHERE file_hash = %s LIMIT 1;", (file_hash,))
+            row = cur.fetchone()
+            return self._mrf_file_dict(row) if row else None
+
+    def find_mrf_file(self, file_id: str) -> Optional[dict]:
+        with self._cursor() as cur:
+            cur.execute("SELECT * FROM mrf_files WHERE id = %s LIMIT 1;", (file_id,))
+            row = cur.fetchone()
+            return self._mrf_file_dict(row) if row else None
+
+    def update_mrf_file(self, record: dict) -> None:
+        sql = """
+        UPDATE mrf_files
+        SET hospital_name = %(hospital_name)s, schema_version = %(schema_version)s,
+            record_count = %(record_count)s, processing_status = %(processing_status)s
+        WHERE id = %(id)s;
+        """
+        with self._cursor() as cur:
+            cur.execute(sql, record)
+
+    def list_mrf_files(self) -> List[dict]:
+        with self._cursor() as cur:
+            cur.execute("SELECT * FROM mrf_files ORDER BY created_at DESC;")
+            return [self._mrf_file_dict(row) for row in cur.fetchall()]
+
+    def get_mrf_file_content(self, file_id: str) -> Optional[bytes]:
+        with self._cursor() as cur:
+            cur.execute("SELECT raw_payload FROM mrf_files WHERE id = %s;", (file_id,))
+            row = cur.fetchone()
+            if not row or row["raw_payload"] is None:
+                return None
+            value = row["raw_payload"]
+            return bytes(value) if not isinstance(value, bytes) else value
+
+    def insert_mrf_job(self, job: dict) -> None:
+        sql = """
+        INSERT INTO mrf_ingestion_jobs
+            (id, mrf_file_id, status, progress, records_processed, records_normalized,
+             errors, warnings, message, started_at, completed_at)
+        VALUES
+            (%(id)s, %(mrf_file_id)s, %(status)s, %(progress)s, %(records_processed)s,
+             %(records_normalized)s, %(errors)s, %(warnings)s, %(message)s,
+             %(started_at)s, %(completed_at)s);
+        """
+        with self._cursor() as cur:
+            cur.execute(sql, job)
+
+    def find_mrf_job(self, job_id: str) -> Optional[dict]:
+        with self._cursor() as cur:
+            cur.execute("SELECT * FROM mrf_ingestion_jobs WHERE id = %s LIMIT 1;", (job_id,))
+            row = cur.fetchone()
+            return self._mrf_job_dict(row) if row else None
+
+    def find_mrf_job_for_file(self, file_id: str) -> Optional[dict]:
+        with self._cursor() as cur:
+            cur.execute(
+                "SELECT * FROM mrf_ingestion_jobs WHERE mrf_file_id = %s ORDER BY started_at DESC LIMIT 1;",
+                (file_id,),
+            )
+            row = cur.fetchone()
+            return self._mrf_job_dict(row) if row else None
+
+    def update_mrf_job(self, job: dict) -> None:
+        sql = """
+        UPDATE mrf_ingestion_jobs
+        SET status = %(status)s, progress = %(progress)s,
+            records_processed = %(records_processed)s, records_normalized = %(records_normalized)s,
+            errors = %(errors)s, warnings = %(warnings)s, message = %(message)s,
+            completed_at = %(completed_at)s
+        WHERE id = %(id)s;
+        """
+        params = dict(job)
+        if isinstance(params.get("completed_at"), str):
+            params["completed_at"] = datetime.fromisoformat(params["completed_at"])
+        with self._cursor() as cur:
+            cur.execute(sql, params)
+
+    def save_mrf_records(self, file_id: str, records: List[dict]) -> None:
+        with self._cursor() as cur:
+            cur.execute("DELETE FROM mrf_hospital_prices WHERE mrf_file_id = %s;", (file_id,))
+            for record in records:
+                sql = """
+                INSERT INTO mrf_hospital_prices
+                    (id, mrf_file_id, hospital_name, payer_name, plan_name, billing_code,
+                     billing_code_type, drg_code, service_description, setting, price_type,
+                     price_representation, price_amount, price_percentage, price_algorithm,
+                     currency, validation_status, quality_score, is_benchmark_eligible,
+                     errors, warnings, source_record_index, original_record)
+                VALUES
+                    (%(id)s, %(mrf_file_id)s, %(hospital_name)s, %(payer_name)s, %(plan_name)s,
+                     %(billing_code)s, %(billing_code_type)s, %(drg_code)s, %(service_description)s,
+                     %(setting)s, %(price_type)s, %(price_representation)s, %(price_amount)s,
+                     %(price_percentage)s, %(price_algorithm)s, %(currency)s, %(validation_status)s,
+                     %(quality_score)s, %(is_benchmark_eligible)s, %(errors)s, %(warnings)s,
+                     %(source_record_index)s, %(original_record)s);
+                """
+                params = dict(record)
+                params["mrf_file_id"] = file_id
+                params["errors"] = psycopg2.extras.Json(record.get("errors", []))
+                params["warnings"] = psycopg2.extras.Json(record.get("warnings", []))
+                params["original_record"] = psycopg2.extras.Json(record.get("original_record", {}))
+                cur.execute(sql, params)
+
+    def list_mrf_records(self, file_id: str) -> List[dict]:
+        with self._cursor() as cur:
+            cur.execute(
+                "SELECT * FROM mrf_hospital_prices WHERE mrf_file_id = %s ORDER BY source_record_index;",
+                (file_id,),
+            )
+            return [self._mrf_record_dict(row) for row in cur.fetchall()]
+
+    def list_all_mrf_records(self) -> List[dict]:
+        with self._cursor() as cur:
+            cur.execute("SELECT * FROM mrf_hospital_prices ORDER BY created_at DESC LIMIT 5000;")
+            return [self._mrf_record_dict(row) for row in cur.fetchall()]
+
+    def find_mrf_record(self, record_id: str) -> Optional[dict]:
+        with self._cursor() as cur:
+            cur.execute("SELECT * FROM mrf_hospital_prices WHERE id = %s LIMIT 1;", (record_id,))
+            row = cur.fetchone()
+            return self._mrf_record_dict(row) if row else None
+
+    def save_mrf_quality(self, file_id: str, quality: dict) -> None:
+        sql = """
+        INSERT INTO mrf_quality_reports
+            (mrf_file_id, total_records, valid_records, warning_records, rejected_records,
+             overall_quality, structural_quality, financial_quality, code_quality,
+             payer_quality, errors, warnings)
+        VALUES
+            (%(file_id)s, %(total_records)s, %(valid_records)s, %(warning_records)s,
+             %(rejected_records)s, %(overall_quality)s, %(structural_quality)s,
+             %(financial_quality)s, %(code_quality)s, %(payer_quality)s,
+             %(errors)s, %(warnings)s)
+        ON CONFLICT (mrf_file_id) DO UPDATE SET
+            total_records = EXCLUDED.total_records,
+            valid_records = EXCLUDED.valid_records,
+            warning_records = EXCLUDED.warning_records,
+            rejected_records = EXCLUDED.rejected_records,
+            overall_quality = EXCLUDED.overall_quality,
+            structural_quality = EXCLUDED.structural_quality,
+            financial_quality = EXCLUDED.financial_quality,
+            code_quality = EXCLUDED.code_quality,
+            payer_quality = EXCLUDED.payer_quality,
+            errors = EXCLUDED.errors,
+            warnings = EXCLUDED.warnings;
+        """
+        params = dict(quality)
+        params["errors"] = psycopg2.extras.Json(quality.get("errors", []))
+        params["warnings"] = psycopg2.extras.Json(quality.get("warnings", []))
+        with self._cursor() as cur:
+            cur.execute(sql, params)
+
+    def get_mrf_quality(self, file_id: str) -> Optional[dict]:
+        with self._cursor() as cur:
+            cur.execute("SELECT * FROM mrf_quality_reports WHERE mrf_file_id = %s;", (file_id,))
+            row = cur.fetchone()
+            if not row:
+                return None
+            return {
+                "file_id": file_id,
+                "total_records": int(row["total_records"]),
+                "valid_records": int(row["valid_records"]),
+                "warning_records": int(row["warning_records"]),
+                "rejected_records": int(row["rejected_records"]),
+                "overall_quality": int(row["overall_quality"]),
+                "structural_quality": int(row["structural_quality"]),
+                "financial_quality": int(row["financial_quality"]),
+                "code_quality": int(row["code_quality"]),
+                "payer_quality": int(row["payer_quality"]),
+                "errors": list(row["errors"]),
+                "warnings": list(row["warnings"]),
+            }
+
     # ── Custom Analytics Queries ─────────────────────────────────────────────
+
+    def _mrf_file_dict(self, row: dict) -> dict:
+        result = dict(row)
+        result.pop("raw_payload", None)
+        if hasattr(result.get("created_at"), "isoformat"):
+            result["created_at"] = result["created_at"].isoformat()
+        result["file_size"] = int(result["file_size"])
+        result["record_count"] = int(result["record_count"])
+        return result
+
+    def _mrf_job_dict(self, row: dict) -> dict:
+        result = dict(row)
+        for key in ("started_at", "completed_at"):
+            if hasattr(result.get(key), "isoformat"):
+                result[key] = result[key].isoformat()
+        for key in ("progress", "records_processed", "records_normalized", "errors", "warnings"):
+            result[key] = int(result[key])
+        return result
+
+    def _mrf_record_dict(self, row: dict) -> dict:
+        result = dict(row)
+        for key in ("price_amount", "price_percentage"):
+            if result.get(key) is not None:
+                result[key] = float(result[key])
+        result["quality_score"] = int(result["quality_score"])
+        result["source_record_index"] = int(result["source_record_index"])
+        result["errors"] = list(result.get("errors") or [])
+        result["warnings"] = list(result.get("warnings") or [])
+        result.pop("mrf_file_id", None)
+        result.pop("created_at", None)
+        return result
 
     def fetch_hospital_performance(self) -> List[dict]:
         """Compile claims metrics per hospital (fraud count, total claims, rate)."""

@@ -19,8 +19,9 @@ Connection model
 from __future__ import annotations
 
 import logging
+import os
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Generator, Iterator, List, Optional
 
 import psycopg2
@@ -207,6 +208,66 @@ CREATE TABLE IF NOT EXISTS mrf_quality_reports (
     warnings                JSONB NOT NULL DEFAULT '[]'::jsonb,
     created_at              TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- Additional comparison indexes on mrf_hospital_prices (PK schema unchanged)
+CREATE INDEX IF NOT EXISTS idx_mrf_prices_billing_code
+    ON mrf_hospital_prices(billing_code);
+CREATE INDEX IF NOT EXISTS idx_mrf_prices_code_setting
+    ON mrf_hospital_prices(billing_code, setting);
+CREATE INDEX IF NOT EXISTS idx_mrf_prices_benchmark
+    ON mrf_hospital_prices(is_benchmark_eligible, validation_status);
+
+-- ── Cross-Payer Policies & Coverage Rules ──────────────────────────────────
+CREATE TABLE IF NOT EXISTS payer_policies (
+    policy_id               VARCHAR(64)  PRIMARY KEY,
+    payer_name              VARCHAR(512) NOT NULL,
+    plan_name               VARCHAR(512) NOT NULL,
+    plan_type               VARCHAR(64),
+    insurer_user_id         VARCHAR(64)  REFERENCES users(user_id) ON DELETE SET NULL,
+    effective_date          DATE,
+    expiry_date             DATE,
+    annual_deductible       NUMERIC,
+    oop_max                 NUMERIC,
+    default_coinsurance_pct NUMERIC,
+    default_copay           NUMERIC,
+    requires_pre_auth       BOOLEAN,
+    is_default_for_payer    BOOLEAN      NOT NULL DEFAULT FALSE,
+    is_active               BOOLEAN      NOT NULL DEFAULT TRUE,
+    notes                   TEXT,
+    created_at              TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+    updated_at              TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+    UNIQUE (payer_name, plan_name)
+);
+
+CREATE INDEX IF NOT EXISTS idx_payer_policies_payer
+    ON payer_policies(payer_name);
+CREATE INDEX IF NOT EXISTS idx_payer_policies_plan_type
+    ON payer_policies(plan_type);
+CREATE INDEX IF NOT EXISTS idx_payer_policies_active
+    ON payer_policies(is_active);
+CREATE INDEX IF NOT EXISTS idx_payer_policies_insurer
+    ON payer_policies(insurer_user_id);
+
+CREATE TABLE IF NOT EXISTS policy_coverage_rules (
+    id                      BIGSERIAL    PRIMARY KEY,
+    policy_id               VARCHAR(64)  NOT NULL REFERENCES payer_policies(policy_id) ON DELETE CASCADE,
+    billing_code            VARCHAR(128) NOT NULL,
+    billing_code_type       VARCHAR(128),
+    service_description     TEXT,
+    setting                 VARCHAR(32)  NOT NULL DEFAULT 'BOTH',
+    is_covered              BOOLEAN,
+    requires_pre_auth       BOOLEAN,
+    copay_amount            NUMERIC,
+    coinsurance_pct         NUMERIC,
+    coverage_limit          NUMERIC,
+    exclusion_reason        TEXT,
+    UNIQUE (policy_id, billing_code, setting)
+);
+
+CREATE INDEX IF NOT EXISTS idx_policy_rules_policy
+    ON policy_coverage_rules(policy_id);
+CREATE INDEX IF NOT EXISTS idx_policy_rules_code
+    ON policy_coverage_rules(billing_code);
 """
 
 _INSERT_SQL = """
@@ -414,6 +475,10 @@ class Database:
                 VALUES (%s, %s, %s, %s, %s, %s);
                 """
                 cur.executemany(insert_user_sql, users)
+
+        # Policies remain empty by default; opt-in via SEED_DEMO_POLICIES=true
+        if os.environ.get("SEED_DEMO_POLICIES", "").strip().lower() in ("1", "true", "yes"):
+            self.seed_demo_policies()
 
     # ------------------------------------------------------------------
     # CRUD
@@ -1052,6 +1117,443 @@ class Database:
                 "warnings": list(row["warnings"]),
             }
 
+    # ── Cross-Payer Policies & Comparison CRUD ───────────────────────────────
+
+    def insert_policy(self, policy: dict) -> dict:
+        sql = """
+        INSERT INTO payer_policies
+            (policy_id, payer_name, plan_name, plan_type, insurer_user_id,
+             effective_date, expiry_date, annual_deductible, oop_max,
+             default_coinsurance_pct, default_copay, requires_pre_auth,
+             is_default_for_payer, is_active, notes)
+        VALUES
+            (%(policy_id)s, %(payer_name)s, %(plan_name)s, %(plan_type)s, %(insurer_user_id)s,
+             %(effective_date)s, %(expiry_date)s, %(annual_deductible)s, %(oop_max)s,
+             %(default_coinsurance_pct)s, %(default_copay)s, %(requires_pre_auth)s,
+             %(is_default_for_payer)s, %(is_active)s, %(notes)s)
+        RETURNING *;
+        """
+        with self._cursor() as cur:
+            cur.execute(sql, policy)
+            row = cur.fetchone()
+        return self._policy_dict(row)
+
+    def fetch_policy_by_id(self, policy_id: str) -> Optional[dict]:
+        with self._cursor() as cur:
+            cur.execute("SELECT * FROM payer_policies WHERE policy_id = %s LIMIT 1;", (policy_id,))
+            row = cur.fetchone()
+        return self._policy_dict(row) if row else None
+
+    def list_policies(
+        self,
+        payer_name: Optional[str] = None,
+        plan_type: Optional[str] = None,
+        is_active: Optional[bool] = None,
+        insurer_user_id: Optional[str] = None,
+    ) -> List[dict]:
+        clauses: List[str] = []
+        params: dict = {}
+        if payer_name is not None:
+            clauses.append("LOWER(payer_name) = LOWER(%(payer_name)s)")
+            params["payer_name"] = payer_name
+        if plan_type is not None:
+            clauses.append("LOWER(plan_type) = LOWER(%(plan_type)s)")
+            params["plan_type"] = plan_type
+        if is_active is not None:
+            clauses.append("is_active = %(is_active)s")
+            params["is_active"] = is_active
+        if insurer_user_id is not None:
+            clauses.append("insurer_user_id = %(insurer_user_id)s")
+            params["insurer_user_id"] = insurer_user_id
+
+        where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+        sql = f"SELECT * FROM payer_policies {where} ORDER BY payer_name ASC, plan_name ASC;"
+        with self._cursor() as cur:
+            cur.execute(sql, params)
+            return [self._policy_dict(r) for r in cur.fetchall()]
+
+    def update_policy(self, policy_id: str, updates: dict) -> Optional[dict]:
+        allowed_fields = {
+            "payer_name",
+            "plan_name",
+            "plan_type",
+            "insurer_user_id",
+            "effective_date",
+            "expiry_date",
+            "annual_deductible",
+            "oop_max",
+            "default_coinsurance_pct",
+            "default_copay",
+            "requires_pre_auth",
+            "is_default_for_payer",
+            "is_active",
+            "notes",
+        }
+        filtered = {k: v for k, v in updates.items() if k in allowed_fields}
+        if not filtered:
+            return self.fetch_policy_by_id(policy_id)
+
+        set_parts = [f"{col} = %({col})s" for col in filtered]
+        set_parts.append("updated_at = NOW()")
+        params = dict(filtered)
+        params["policy_id"] = policy_id
+        sql = f"UPDATE payer_policies SET {', '.join(set_parts)} WHERE policy_id = %(policy_id)s RETURNING *;"
+        with self._cursor() as cur:
+            cur.execute(sql, params)
+            row = cur.fetchone()
+        return self._policy_dict(row) if row else None
+
+    def upsert_policy_coverage_rules(self, policy_id: str, rules: List[dict]) -> List[dict]:
+        sql = """
+        INSERT INTO policy_coverage_rules
+            (policy_id, billing_code, billing_code_type, service_description,
+             setting, is_covered, requires_pre_auth, copay_amount,
+             coinsurance_pct, coverage_limit, exclusion_reason)
+        VALUES
+            (%(policy_id)s, %(billing_code)s, %(billing_code_type)s, %(service_description)s,
+             %(setting)s, %(is_covered)s, %(requires_pre_auth)s, %(copay_amount)s,
+             %(coinsurance_pct)s, %(coverage_limit)s, %(exclusion_reason)s)
+        ON CONFLICT (policy_id, billing_code, setting) DO UPDATE SET
+            billing_code_type = EXCLUDED.billing_code_type,
+            service_description = EXCLUDED.service_description,
+            is_covered = EXCLUDED.is_covered,
+            requires_pre_auth = EXCLUDED.requires_pre_auth,
+            copay_amount = EXCLUDED.copay_amount,
+            coinsurance_pct = EXCLUDED.coinsurance_pct,
+            coverage_limit = EXCLUDED.coverage_limit,
+            exclusion_reason = EXCLUDED.exclusion_reason
+        RETURNING *;
+        """
+        saved: List[dict] = []
+        with self._cursor() as cur:
+            for rule in rules:
+                params = dict(rule)
+                params["policy_id"] = policy_id
+                cur.execute(sql, params)
+                saved.append(self._policy_rule_dict(cur.fetchone()))
+        return saved
+
+    def fetch_policy_coverage_rules(
+        self,
+        policy_id: str,
+        billing_code: Optional[str] = None,
+    ) -> List[dict]:
+        if billing_code:
+            sql = """
+            SELECT * FROM policy_coverage_rules
+            WHERE policy_id = %s AND LOWER(billing_code) = LOWER(%s)
+            ORDER BY billing_code ASC, setting ASC;
+            """
+            params = (policy_id, billing_code)
+        else:
+            sql = """
+            SELECT * FROM policy_coverage_rules
+            WHERE policy_id = %s
+            ORDER BY billing_code ASC, setting ASC;
+            """
+            params = (policy_id,)
+        with self._cursor() as cur:
+            cur.execute(sql, params)
+            return [self._policy_rule_dict(r) for r in cur.fetchall()]
+
+    def fetch_coverage_rules_for_policies(
+        self,
+        policy_ids: List[str],
+        billing_codes: Optional[List[str]] = None,
+    ) -> List[dict]:
+        if not policy_ids:
+            return []
+        clauses = ["policy_id = ANY(%(policy_ids)s)"]
+        params: dict = {"policy_ids": policy_ids}
+        if billing_codes:
+            clauses.append("LOWER(billing_code) = ANY(%(billing_codes)s)")
+            params["billing_codes"] = [c.lower() for c in billing_codes]
+        sql = f"""
+        SELECT * FROM policy_coverage_rules
+        WHERE {' AND '.join(clauses)}
+        ORDER BY billing_code ASC, setting ASC, policy_id ASC;
+        """
+        with self._cursor() as cur:
+            cur.execute(sql, params)
+            return [self._policy_rule_dict(r) for r in cur.fetchall()]
+
+    def fetch_mrf_prices_for_comparison(
+        self,
+        billing_code: Optional[str] = None,
+        drg_code: Optional[str] = None,
+        hospital_name: Optional[str] = None,
+        payer_names: Optional[List[str]] = None,
+        setting: Optional[str] = None,
+        benchmark_only: bool = True,
+        include_non_dollar: bool = False,
+    ) -> List[dict]:
+        clauses: List[str] = []
+        params: dict = {}
+
+        if billing_code and drg_code:
+            clauses.append(
+                "(LOWER(billing_code) = LOWER(%(billing_code)s) OR LOWER(drg_code) = LOWER(%(drg_code)s))"
+            )
+            params["billing_code"] = billing_code
+            params["drg_code"] = drg_code
+        elif billing_code:
+            clauses.append("LOWER(billing_code) = LOWER(%(billing_code)s)")
+            params["billing_code"] = billing_code
+        elif drg_code:
+            clauses.append("LOWER(drg_code) = LOWER(%(drg_code)s)")
+            params["drg_code"] = drg_code
+
+        if hospital_name:
+            clauses.append("LOWER(hospital_name) = LOWER(%(hospital_name)s)")
+            params["hospital_name"] = hospital_name
+
+        if payer_names:
+            clauses.append("LOWER(payer_name) = ANY(%(payer_names)s)")
+            params["payer_names"] = [p.lower() for p in payer_names]
+
+        if setting and setting != "BOTH":
+            clauses.append("setting = %(setting)s")
+            params["setting"] = setting
+
+        if benchmark_only:
+            clauses.append("validation_status <> 'REJECTED'")
+            if not include_non_dollar:
+                clauses.append("is_benchmark_eligible = TRUE")
+
+        if not include_non_dollar:
+            clauses.append("price_representation = 'dollar'")
+            clauses.append("price_amount IS NOT NULL")
+
+        where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+        sql = f"""
+        SELECT * FROM mrf_hospital_prices
+        {where}
+        ORDER BY price_amount ASC NULLS LAST, payer_name ASC NULLS LAST, plan_name ASC NULLS LAST;
+        """
+        with self._cursor() as cur:
+            cur.execute(sql, params)
+            return [self._mrf_record_dict(r) for r in cur.fetchall()]
+
+    def fetch_distinct_mrf_payers(self) -> List[str]:
+        sql = """
+        SELECT DISTINCT payer_name FROM mrf_hospital_prices
+        WHERE payer_name IS NOT NULL AND TRIM(payer_name) <> ''
+        ORDER BY payer_name ASC;
+        """
+        with self._cursor() as cur:
+            cur.execute(sql)
+            return [str(r["payer_name"]) for r in cur.fetchall()]
+
+    def fetch_distinct_mrf_hospitals(self) -> List[str]:
+        sql = """
+        SELECT DISTINCT hospital_name FROM mrf_hospital_prices
+        WHERE hospital_name IS NOT NULL AND TRIM(hospital_name) <> ''
+        ORDER BY hospital_name ASC;
+        """
+        with self._cursor() as cur:
+            cur.execute(sql)
+            return [str(r["hospital_name"]) for r in cur.fetchall()]
+
+    def fetch_distinct_mrf_settings(self) -> List[str]:
+        sql = """
+        SELECT DISTINCT setting FROM mrf_hospital_prices
+        WHERE setting IS NOT NULL AND TRIM(setting) <> ''
+        ORDER BY setting ASC;
+        """
+        with self._cursor() as cur:
+            cur.execute(sql)
+            return [str(r["setting"]) for r in cur.fetchall()]
+
+    def fetch_distinct_mrf_codes(self, limit: int = 200) -> List[dict]:
+        sql = """
+        SELECT billing_code, drg_code, billing_code_type,
+               MAX(service_description) AS service_description,
+               COUNT(*) AS record_count
+        FROM mrf_hospital_prices
+        WHERE billing_code IS NOT NULL OR drg_code IS NOT NULL
+        GROUP BY billing_code, drg_code, billing_code_type
+        ORDER BY COUNT(*) DESC, billing_code ASC NULLS LAST
+        LIMIT %s;
+        """
+        with self._cursor() as cur:
+            cur.execute(sql, (limit,))
+            return [
+                {
+                    "billing_code": r["billing_code"],
+                    "drg_code": r["drg_code"],
+                    "billing_code_type": r["billing_code_type"],
+                    "service_description": r["service_description"],
+                    "record_count": int(r["record_count"]),
+                }
+                for r in cur.fetchall()
+            ]
+
+    def seed_demo_policies(self) -> int:
+        """Idempotently seed clearly labeled demo policies (opt-in only)."""
+        demo_policies = [
+            {
+                "policy_id": "POL-DEMO-UHC-PPO",
+                "payer_name": "UnitedHealthcare",
+                "plan_name": "PPO",
+                "plan_type": "PPO",
+                "insurer_user_id": None,
+                "effective_date": "2026-01-01",
+                "expiry_date": "2026-12-31",
+                "annual_deductible": 1500.0,
+                "oop_max": 6000.0,
+                "default_coinsurance_pct": 20.0,
+                "default_copay": 250.0,
+                "requires_pre_auth": True,
+                "is_default_for_payer": True,
+                "is_active": True,
+                "notes": "DEMO DATA — opt-in seeded sample policy.",
+            },
+            {
+                "policy_id": "POL-DEMO-CIGNA-CHOICE",
+                "payer_name": "Cigna",
+                "plan_name": "Choice",
+                "plan_type": "HMO",
+                "insurer_user_id": None,
+                "effective_date": "2026-01-01",
+                "expiry_date": "2026-12-31",
+                "annual_deductible": 750.0,
+                "oop_max": 4500.0,
+                "default_coinsurance_pct": 15.0,
+                "default_copay": 150.0,
+                "requires_pre_auth": False,
+                "is_default_for_payer": True,
+                "is_active": True,
+                "notes": "DEMO DATA — opt-in seeded sample policy.",
+            },
+            {
+                "policy_id": "POL-DEMO-AETNA-PPO",
+                "payer_name": "Aetna",
+                "plan_name": "PPO",
+                "plan_type": "PPO",
+                "insurer_user_id": None,
+                "effective_date": "2026-01-01",
+                "expiry_date": "2026-12-31",
+                "annual_deductible": 2000.0,
+                "oop_max": 7000.0,
+                "default_coinsurance_pct": 20.0,
+                "default_copay": 300.0,
+                "requires_pre_auth": True,
+                "is_default_for_payer": True,
+                "is_active": True,
+                "notes": "DEMO DATA — opt-in seeded sample policy.",
+            },
+            {
+                "policy_id": "POL-DEMO-BCBS-PPO",
+                "payer_name": "Blue Cross Blue Shield",
+                "plan_name": "PPO",
+                "plan_type": "PPO",
+                "insurer_user_id": None,
+                "effective_date": "2026-01-01",
+                "expiry_date": "2026-12-31",
+                "annual_deductible": 1200.0,
+                "oop_max": 5500.0,
+                "default_coinsurance_pct": 18.0,
+                "default_copay": 200.0,
+                "requires_pre_auth": True,
+                "is_default_for_payer": True,
+                "is_active": True,
+                "notes": "DEMO DATA — opt-in seeded sample policy.",
+            },
+        ]
+        demo_rules = [
+            {
+                "policy_id": "POL-DEMO-UHC-PPO",
+                "billing_code": "470",
+                "billing_code_type": "MS-DRG",
+                "service_description": "Major joint replacement",
+                "setting": "INPATIENT",
+                "is_covered": True,
+                "requires_pre_auth": True,
+                "copay_amount": 250.0,
+                "coinsurance_pct": 20.0,
+                "coverage_limit": None,
+                "exclusion_reason": None,
+            },
+            {
+                "policy_id": "POL-DEMO-CIGNA-CHOICE",
+                "billing_code": "470",
+                "billing_code_type": "MS-DRG",
+                "service_description": "Major joint replacement",
+                "setting": "INPATIENT",
+                "is_covered": True,
+                "requires_pre_auth": False,
+                "copay_amount": 150.0,
+                "coinsurance_pct": 15.0,
+                "coverage_limit": None,
+                "exclusion_reason": None,
+            },
+            {
+                "policy_id": "POL-DEMO-AETNA-PPO",
+                "billing_code": "470",
+                "billing_code_type": "MS-DRG",
+                "service_description": "Major joint replacement",
+                "setting": "INPATIENT",
+                "is_covered": True,
+                "requires_pre_auth": True,
+                "copay_amount": 300.0,
+                "coinsurance_pct": 20.0,
+                "coverage_limit": 50000.0,
+                "exclusion_reason": None,
+            },
+            {
+                "policy_id": "POL-DEMO-BCBS-PPO",
+                "billing_code": "470",
+                "billing_code_type": "MS-DRG",
+                "service_description": "Major joint replacement",
+                "setting": "INPATIENT",
+                "is_covered": False,
+                "requires_pre_auth": None,
+                "copay_amount": None,
+                "coinsurance_pct": None,
+                "coverage_limit": None,
+                "exclusion_reason": "DEMO: Requires in-network center of excellence.",
+            },
+        ]
+
+        insert_policy_sql = """
+        INSERT INTO payer_policies
+            (policy_id, payer_name, plan_name, plan_type, insurer_user_id,
+             effective_date, expiry_date, annual_deductible, oop_max,
+             default_coinsurance_pct, default_copay, requires_pre_auth,
+             is_default_for_payer, is_active, notes)
+        VALUES
+            (%(policy_id)s, %(payer_name)s, %(plan_name)s, %(plan_type)s, %(insurer_user_id)s,
+             %(effective_date)s, %(expiry_date)s, %(annual_deductible)s, %(oop_max)s,
+             %(default_coinsurance_pct)s, %(default_copay)s, %(requires_pre_auth)s,
+             %(is_default_for_payer)s, %(is_active)s, %(notes)s)
+        ON CONFLICT (payer_name, plan_name) DO NOTHING
+        RETURNING policy_id;
+        """
+        insert_rule_sql = """
+        INSERT INTO policy_coverage_rules
+            (policy_id, billing_code, billing_code_type, service_description,
+             setting, is_covered, requires_pre_auth, copay_amount,
+             coinsurance_pct, coverage_limit, exclusion_reason)
+        VALUES
+            (%(policy_id)s, %(billing_code)s, %(billing_code_type)s, %(service_description)s,
+             %(setting)s, %(is_covered)s, %(requires_pre_auth)s, %(copay_amount)s,
+             %(coinsurance_pct)s, %(coverage_limit)s, %(exclusion_reason)s)
+        ON CONFLICT (policy_id, billing_code, setting) DO NOTHING;
+        """
+        inserted = 0
+        with self._cursor() as cur:
+            for policy in demo_policies:
+                cur.execute(insert_policy_sql, policy)
+                if cur.fetchone():
+                    inserted += 1
+            for rule in demo_rules:
+                cur.execute("SELECT 1 FROM payer_policies WHERE policy_id = %s;", (rule["policy_id"],))
+                if cur.fetchone():
+                    cur.execute(insert_rule_sql, rule)
+        if inserted:
+            logger.info("Seeded %d demo payer policies (SEED_DEMO_POLICIES enabled).", inserted)
+        return inserted
+
     # ── Custom Analytics Queries ─────────────────────────────────────────────
 
     def _mrf_file_dict(self, row: dict) -> dict:
@@ -1083,6 +1585,30 @@ class Database:
         result["warnings"] = list(result.get("warnings") or [])
         result.pop("mrf_file_id", None)
         result.pop("created_at", None)
+        return result
+
+    def _policy_dict(self, row: dict) -> dict:
+        result = dict(row)
+        for key in (
+            "annual_deductible",
+            "oop_max",
+            "default_coinsurance_pct",
+            "default_copay",
+        ):
+            if result.get(key) is not None:
+                result[key] = float(result[key])
+        for key in ("effective_date", "expiry_date", "created_at", "updated_at"):
+            val = result.get(key)
+            if isinstance(val, (date, datetime)):
+                result[key] = val.isoformat()
+        return result
+
+    def _policy_rule_dict(self, row: dict) -> dict:
+        result = dict(row)
+        result["id"] = int(result["id"])
+        for key in ("copay_amount", "coinsurance_pct", "coverage_limit"):
+            if result.get(key) is not None:
+                result[key] = float(result[key])
         return result
 
     def fetch_hospital_performance(self) -> List[dict]:

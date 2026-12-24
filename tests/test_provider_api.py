@@ -78,7 +78,7 @@ class FakeDB:
     def insert_user(self, record: dict) -> bool:
         if record["user_id"] in self._users:
             return False
-        self._users[record["user_id"]] = record
+        self._users[record["user_id"]] = dict(record)
         return True
 
     def fetch_all_users(self) -> List[dict]:

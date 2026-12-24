@@ -1,0 +1,1742 @@
+warning: No `requires-python` value found in the workspace. Defaulting to `>=3.14`.
+============================= test session starts ==============================
+platform linux -- Python 3.14.10, pytest-9.2.0, pluggy-1.7.0
+rootdir: /home/ghostty/exl-Hackathon
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collected 37 items
+
+tests/test_policy_comparison.py FFF......F.                              [ 29%]
+tests/test_provider_api.py .................FFFF.....                    [100%]
+
+=================================== FAILURES ===================================
+___ TestCrossPayerComparison.test_dollar_stats_deltas_ranks_and_policy_join ____
+tests/test_policy_comparison.py:324: in test_dollar_stats_deltas_ranks_and_policy_join
+    res = svc.compare_cross_payer(drg_code="470", setting="INPATIENT", include_non_dollar=True)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+api/services/policy_comparison_service.py:602: in compare_cross_payer
+    distinct_hospitals = sorted({r.hospital_name for r in mrf_rows if r.hospital_name})
+                                                                      ^^^^^^^^^^^^^^^
+E   AttributeError: 'dict' object has no attribute 'hospital_name'
+______ TestCrossPayerComparison.test_payer_fallback_and_policy_only_rows _______
+tests/test_policy_comparison.py:380: in test_payer_fallback_and_policy_only_rows
+    res = svc.compare_cross_payer(billing_code="99213", setting="OUTPATIENT", benchmark_only=False)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+api/services/policy_comparison_service.py:602: in compare_cross_payer
+    distinct_hospitals = sorted({r.hospital_name for r in mrf_rows if r.hospital_name})
+                                                                      ^^^^^^^^^^^^^^^
+E   AttributeError: 'dict' object has no attribute 'hospital_name'
+_____ TestCrossPayerComparison.test_ties_and_single_row_no_division_error ______
+tests/test_policy_comparison.py:397: in test_ties_and_single_row_no_division_error
+    res = svc.compare_cross_payer(billing_code="70553", benchmark_only=False)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+api/services/policy_comparison_service.py:602: in compare_cross_payer
+    distinct_hospitals = sorted({r.hospital_name for r in mrf_rows if r.hospital_name})
+                                                                      ^^^^^^^^^^^^^^^
+E   AttributeError: 'dict' object has no attribute 'hospital_name'
+__________ TestPolicyComparisonAPI.test_compare_validation_and_export __________
+  + Exception Group Traceback (most recent call last):
+  |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/_utils.py", line 104, in create_collapsing_task_group
+  |     async with anyio.create_task_group() as tg:
+  |                ~~~~~~~~~~~~~~~~~~~~~~~^^
+  |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/anyio/_backends/_asyncio.py", line 871, in __aexit__
+  |     raise BaseExceptionGroup(
+  |         "unhandled errors in a TaskGroup", self._exceptions
+  |     ) from None
+  | ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)
+  +-+---------------- 1 ----------------
+    | Traceback (most recent call last):
+    |   File "/home/ghostty/exl-Hackathon/tests/test_policy_comparison.py", line 557, in test_compare_validation_and_export
+    |     r_csv = client.get("/api/policies/compare/export?drg_code=470&format=csv", headers=_auth_header(PATIENT))
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/httpx/_client.py", line 1053, in get
+    |     return self.request(
+    |            ~~~~~~~~~~~~^
+    |         "GET",
+    |         ^^^^^^
+    |     ...<7 lines>...
+    |         extensions=extensions,
+    |         ^^^^^^^^^^^^^^^^^^^^^^
+    |     )
+    |     ^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/testclient.py", line 518, in request
+    |     return super().request(
+    |            ~~~~~~~~~~~~~~~^
+    |         method,
+    |         ^^^^^^^
+    |     ...<11 lines>...
+    |         extensions=extensions,
+    |         ^^^^^^^^^^^^^^^^^^^^^^
+    |     )
+    |     ^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/httpx/_client.py", line 825, in request
+    |     return self.send(request, auth=auth, follow_redirects=follow_redirects)
+    |            ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/httpx/_client.py", line 928, in send
+    |     raise exc
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/httpx/_client.py", line 922, in send
+    |     response.read()
+    |     ~~~~~~~~~~~~~^^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/httpx/_models.py", line 881, in read
+    |     self._content = b"".join(self.iter_bytes())
+    |                     ~~~~~~~~^^^^^^^^^^^^^^^^^^^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/httpx/_models.py", line 897, in iter_bytes
+    |     for raw_bytes in self.iter_raw():
+    |                      ~~~~~~~~~~~~~^^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/httpx/_models.py", line 951, in iter_raw
+    |     for raw_stream_bytes in self.stream:
+    |                             ^^^^^^^^^^^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/httpx/_client.py", line 153, in __iter__
+    |     for chunk in self._stream:
+    |                  ^^^^^^^^^^^^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/testclient.py", line 384, in iter_body
+    |     exit_stack.close()
+    |     ~~~~~~~~~~~~~~~~^^
+    |   File "/usr/lib/python3.14/contextlib.py", line 627, in close
+    |     self.__exit__(None, None, None)
+    |     ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+    |   File "/usr/lib/python3.14/contextlib.py", line 619, in __exit__
+    |     raise exc
+    |   File "/usr/lib/python3.14/contextlib.py", line 604, in __exit__
+    |     if cb(*exc_details):
+    |        ~~^^^^^^^^^^^^^^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/testclient.py", line 399, in close_app
+    |     raise exception
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/anyio/from_thread.py", line 272, in _call_func
+    |     retval = await retval_or_awaitable
+    |              ^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/testclient.py", line 366, in run_app
+    |     await self.app(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/applications.py", line 1222, in __call__
+    |     await super().__call__(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/applications.py", line 96, in __call__
+    |     await self.middleware_stack(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/errors.py", line 186, in __call__
+    |     raise exc
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/errors.py", line 164, in __call__
+    |     await self.app(scope, receive, _send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/telemetry/_asgi.py", line 164, in __call__
+    |     await self.app(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/_body_limit.py", line 80, in __call__
+    |     await self.app(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 203, in __call__
+    |     response = await self.dispatch_func(request, call_next)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/home/ghostty/exl-Hackathon/api/middleware.py", line 44, in dispatch
+    |     response = await call_next(request)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 179, in call_next
+    |     raise app_exc from app_exc.__cause__ or app_exc.__context__
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 149, in coro
+    |     await self.app(scope, receive_or_disconnect, send_no_error)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 203, in __call__
+    |     response = await self.dispatch_func(request, call_next)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/home/ghostty/exl-Hackathon/api/middleware.py", line 203, in dispatch
+    |     return await call_next(request)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 179, in call_next
+    |     raise app_exc from app_exc.__cause__ or app_exc.__context__
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 149, in coro
+    |     await self.app(scope, receive_or_disconnect, send_no_error)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/cors.py", line 91, in __call__
+    |     await self.simple_response(scope, receive, send, request_headers=headers)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/cors.py", line 149, in simple_response
+    |     await self.app(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 203, in __call__
+    |     response = await self.dispatch_func(request, call_next)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/home/ghostty/exl-Hackathon/api/main.py", line 191, in add_security_headers
+    |     response = await call_next(request)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 179, in call_next
+    |     raise app_exc from app_exc.__cause__ or app_exc.__context__
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 149, in coro
+    |     await self.app(scope, receive_or_disconnect, send_no_error)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    |     await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    |     raise exc
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    |     await app(scope, receive, sender)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    |     await self.app(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/routing.py", line 697, in __call__
+    |     await self.middleware_stack(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 2969, in app
+    |     await route.handle(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 1926, in handle
+    |     await self.original_router.handle(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 3055, in handle
+    |     await included_router._handle_selected(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 1955, in _handle_selected
+    |     await original_route.handle(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 1379, in handle
+    |     await effective_context.app(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 179, in app
+    |     await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    |     raise exc
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    |     await app(scope, receive, sender)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 165, in app
+    |     response = await f(request)
+    |                ^^^^^^^^^^^^^^^^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 769, in app
+    |     raw_response = await run_endpoint_function(
+    |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |     ...<3 lines>...
+    |     )
+    |     ^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 390, in run_endpoint_function
+    |     return await run_in_threadpool(
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^
+    |         _run_sync_endpoint, function=dependant.call, arguments=values
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |     )
+    |     ^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/concurrency.py", line 34, in run_in_threadpool
+    |     return await anyio.to_thread.run_sync(func)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/anyio/to_thread.py", line 65, in run_sync
+    |     return await get_async_backend().run_sync_in_worker_thread(
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |         func, args, abandon_on_cancel=abandon_on_cancel, limiter=limiter
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |     )
+    |     ^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/anyio/_backends/_asyncio.py", line 2779, in run_sync_in_worker_thread
+    |     return await future
+    |            ^^^^^^^^^^^^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/anyio/_backends/_asyncio.py", line 1124, in run
+    |     result = context.run(func, *args)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/telemetry/_api.py", line 251, in _run_sync_endpoint
+    |     return function(**arguments)
+    |   File "/home/ghostty/exl-Hackathon/api/routers/policy_comparison.py", line 109, in export_comparison
+    |     comparison = svc.compare_cross_payer(
+    |         billing_code=billing_code,
+    |     ...<5 lines>...
+    |         include_non_dollar=include_non_dollar,
+    |     )
+    |   File "/home/ghostty/exl-Hackathon/api/services/policy_comparison_service.py", line 602, in compare_cross_payer
+    |     distinct_hospitals = sorted({r.hospital_name for r in mrf_rows if r.hospital_name})
+    |                                                                       ^^^^^^^^^^^^^^^
+    | AttributeError: 'dict' object has no attribute 'hospital_name'
+    +------------------------------------
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/ghostty/exl-Hackathon/tests/test_policy_comparison.py", line 557, in test_compare_validation_and_export
+    r_csv = client.get("/api/policies/compare/export?drg_code=470&format=csv", headers=_auth_header(PATIENT))
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/httpx/_client.py", line 1053, in get
+    return self.request(
+           ~~~~~~~~~~~~^
+        "GET",
+        ^^^^^^
+    ...<7 lines>...
+        extensions=extensions,
+        ^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/testclient.py", line 518, in request
+    return super().request(
+           ~~~~~~~~~~~~~~~^
+        method,
+        ^^^^^^^
+    ...<11 lines>...
+        extensions=extensions,
+        ^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/httpx/_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/httpx/_client.py", line 928, in send
+    raise exc
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/httpx/_client.py", line 922, in send
+    response.read()
+    ~~~~~~~~~~~~~^^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/httpx/_models.py", line 881, in read
+    self._content = b"".join(self.iter_bytes())
+                    ~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/httpx/_models.py", line 897, in iter_bytes
+    for raw_bytes in self.iter_raw():
+                     ~~~~~~~~~~~~~^^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/httpx/_models.py", line 951, in iter_raw
+    for raw_stream_bytes in self.stream:
+                            ^^^^^^^^^^^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/httpx/_client.py", line 153, in __iter__
+    for chunk in self._stream:
+                 ^^^^^^^^^^^^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/testclient.py", line 384, in iter_body
+    exit_stack.close()
+    ~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/contextlib.py", line 627, in close
+    self.__exit__(None, None, None)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/contextlib.py", line 619, in __exit__
+    raise exc
+  File "/usr/lib/python3.14/contextlib.py", line 604, in __exit__
+    if cb(*exc_details):
+       ~~^^^^^^^^^^^^^^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/testclient.py", line 399, in close_app
+    raise exception
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/anyio/from_thread.py", line 272, in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/testclient.py", line 366, in run_app
+    await self.app(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/applications.py", line 1222, in __call__
+    await super().__call__(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/applications.py", line 96, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/errors.py", line 186, in __call__
+    raise exc
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/telemetry/_asgi.py", line 164, in __call__
+    await self.app(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/_body_limit.py", line 80, in __call__
+    await self.app(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 203, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ghostty/exl-Hackathon/api/middleware.py", line 44, in dispatch
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 179, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 149, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 203, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ghostty/exl-Hackathon/api/middleware.py", line 203, in dispatch
+    return await call_next(request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 179, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 149, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/cors.py", line 91, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/cors.py", line 149, in simple_response
+    await self.app(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 203, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ghostty/exl-Hackathon/api/main.py", line 191, in add_security_headers
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 179, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 149, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/routing.py", line 697, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 2969, in app
+    await route.handle(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 1926, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 3055, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 1955, in _handle_selected
+    await original_route.handle(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 1379, in handle
+    await effective_context.app(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 179, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 165, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 769, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<3 lines>...
+    )
+    ^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 390, in run_endpoint_function
+    return await run_in_threadpool(
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+        _run_sync_endpoint, function=dependant.call, arguments=values
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/concurrency.py", line 34, in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/anyio/to_thread.py", line 65, in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        func, args, abandon_on_cancel=abandon_on_cancel, limiter=limiter
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/anyio/_backends/_asyncio.py", line 2779, in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/anyio/_backends/_asyncio.py", line 1124, in run
+    result = context.run(func, *args)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/telemetry/_api.py", line 251, in _run_sync_endpoint
+    return function(**arguments)
+  File "/home/ghostty/exl-Hackathon/api/routers/policy_comparison.py", line 109, in export_comparison
+    comparison = svc.compare_cross_payer(
+        billing_code=billing_code,
+    ...<5 lines>...
+        include_non_dollar=include_non_dollar,
+    )
+  File "/home/ghostty/exl-Hackathon/api/services/policy_comparison_service.py", line 602, in compare_cross_payer
+    distinct_hospitals = sorted({r.hospital_name for r in mrf_rows if r.hospital_name})
+                                                                      ^^^^^^^^^^^^^^^
+AttributeError: 'dict' object has no attribute 'hospital_name'
+
+The above exception was the direct cause of the following exception:
+tests/test_policy_comparison.py:557: in test_compare_validation_and_export
+    r_csv = client.get("/api/policies/compare/export?drg_code=470&format=csv", headers=_auth_header(PATIENT))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/httpx/_client.py:1053: in get
+    return self.request(
+.venv/lib/python3.14/site-packages/starlette/testclient.py:518: in request
+    return super().request(
+.venv/lib/python3.14/site-packages/httpx/_client.py:825: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/httpx/_client.py:928: in send
+    raise exc
+.venv/lib/python3.14/site-packages/httpx/_client.py:922: in send
+    response.read()
+.venv/lib/python3.14/site-packages/httpx/_models.py:881: in read
+    self._content = b"".join(self.iter_bytes())
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/httpx/_models.py:897: in iter_bytes
+    for raw_bytes in self.iter_raw():
+                     ^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/httpx/_models.py:951: in iter_raw
+    for raw_stream_bytes in self.stream:
+                            ^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/httpx/_client.py:153: in __iter__
+    for chunk in self._stream:
+                 ^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/starlette/testclient.py:384: in iter_body
+    exit_stack.close()
+/usr/lib/python3.14/contextlib.py:627: in close
+    self.__exit__(None, None, None)
+/usr/lib/python3.14/contextlib.py:619: in __exit__
+    raise exc
+/usr/lib/python3.14/contextlib.py:604: in __exit__
+    if cb(*exc_details):
+       ^^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/starlette/testclient.py:399: in close_app
+    raise exception
+.venv/lib/python3.14/site-packages/anyio/from_thread.py:272: in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/starlette/testclient.py:366: in run_app
+    await self.app(scope, receive, send)
+.venv/lib/python3.14/site-packages/fastapi/applications.py:1222: in __call__
+    await super().__call__(scope, receive, send)
+.venv/lib/python3.14/site-packages/starlette/applications.py:96: in __call__
+    await self.middleware_stack(scope, receive, send)
+.venv/lib/python3.14/site-packages/starlette/middleware/errors.py:186: in __call__
+    raise exc
+.venv/lib/python3.14/site-packages/starlette/middleware/errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+.venv/lib/python3.14/site-packages/fastapi/telemetry/_asgi.py:164: in __call__
+    await self.app(scope, receive, send)
+.venv/lib/python3.14/site-packages/fastapi/_body_limit.py:80: in __call__
+    await self.app(scope, receive, send)
+.venv/lib/python3.14/site-packages/starlette/middleware/base.py:203: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+api/middleware.py:44: in dispatch
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/starlette/middleware/base.py:179: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+.venv/lib/python3.14/site-packages/starlette/middleware/base.py:149: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+.venv/lib/python3.14/site-packages/starlette/middleware/base.py:203: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+api/middleware.py:203: in dispatch
+    return await call_next(request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/starlette/middleware/base.py:179: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+.venv/lib/python3.14/site-packages/starlette/middleware/base.py:149: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+.venv/lib/python3.14/site-packages/starlette/middleware/cors.py:91: in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+.venv/lib/python3.14/site-packages/starlette/middleware/cors.py:149: in simple_response
+    await self.app(scope, receive, send)
+.venv/lib/python3.14/site-packages/starlette/middleware/base.py:203: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+api/main.py:191: in add_security_headers
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/starlette/middleware/base.py:179: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+.venv/lib/python3.14/site-packages/starlette/middleware/base.py:149: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+.venv/lib/python3.14/site-packages/starlette/middleware/exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+.venv/lib/python3.14/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+.venv/lib/python3.14/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+.venv/lib/python3.14/site-packages/fastapi/middleware/asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+.venv/lib/python3.14/site-packages/starlette/routing.py:697: in __call__
+    await self.middleware_stack(scope, receive, send)
+.venv/lib/python3.14/site-packages/fastapi/routing.py:2969: in app
+    await route.handle(scope, receive, send)
+.venv/lib/python3.14/site-packages/fastapi/routing.py:1926: in handle
+    await self.original_router.handle(scope, receive, send)
+.venv/lib/python3.14/site-packages/fastapi/routing.py:3055: in handle
+    await included_router._handle_selected(scope, receive, send)
+.venv/lib/python3.14/site-packages/fastapi/routing.py:1955: in _handle_selected
+    await original_route.handle(scope, receive, send)
+.venv/lib/python3.14/site-packages/fastapi/routing.py:1379: in handle
+    await effective_context.app(scope, receive, send)
+.venv/lib/python3.14/site-packages/fastapi/routing.py:179: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+.venv/lib/python3.14/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+.venv/lib/python3.14/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+.venv/lib/python3.14/site-packages/fastapi/routing.py:165: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/fastapi/routing.py:769: in app
+    raw_response = await run_endpoint_function(
+.venv/lib/python3.14/site-packages/fastapi/routing.py:390: in run_endpoint_function
+    return await run_in_threadpool(
+.venv/lib/python3.14/site-packages/starlette/concurrency.py:34: in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/anyio/to_thread.py:65: in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+.venv/lib/python3.14/site-packages/anyio/_backends/_asyncio.py:2779: in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/anyio/_backends/_asyncio.py:1124: in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/fastapi/telemetry/_api.py:251: in _run_sync_endpoint
+    return function(**arguments)
+           ^^^^^^^^^^^^^^^^^^^^^
+api/routers/policy_comparison.py:109: in export_comparison
+    comparison = svc.compare_cross_payer(
+api/services/policy_comparison_service.py:602: in compare_cross_payer
+    distinct_hospitals = sorted({r.hospital_name for r in mrf_rows if r.hospital_name})
+                                                                      ^^^^^^^^^^^^^^^
+E   AttributeError: 'dict' object has no attribute 'hospital_name'
+---------------------------- Captured stderr setup -----------------------------
+2026-12-24T12:27:45 [INFO] api.access — RateLimitMiddleware: global=120 req/min, auth=30 req/min
+2026-12-24T12:27:45 [INFO] api.main — 🚀 MediVerify API starting up …
+2026-12-24T12:27:45 [INFO] api.main — Config: log_level=INFO log_format=text rate_limit=120 auth_limit=30
+2026-12-24T12:27:45 [INFO] api.main — Connecting to PostgreSQL @ aws-1-ap-southeast-1.pooler.supabase.com:6543/postgres?sslmode=require
+2026-12-24T12:27:45 [INFO] api.main — ✅ Database connection pool established
+2026-12-24T12:27:45 [INFO] api.main — ✅ Connected. Ledger length = 0 block(s).
+------------------------------ Captured log setup ------------------------------
+INFO     api.access:middleware.py:123 RateLimitMiddleware: global=120 req/min, auth=30 req/min
+----------------------------- Captured stderr call -----------------------------
+2026-12-24T12:27:45 [INFO] api.access — [REQ]  GET /api/policies/compare | id=ede0ba49 client=testclient
+2026-12-24T12:27:45 [INFO] api.access — [RES]  GET /api/policies/compare | id=ede0ba49 status=422 dur=25.8ms
+2026-12-24T12:27:45 [INFO] httpx — HTTP Request: GET http://testserver/api/policies/compare "HTTP/1.1 422 Unprocessable Entity"
+2026-12-24T12:27:45 [INFO] api.access — [REQ]  POST /api/policies/compare-matrix | id=7260bff6 client=testclient
+2026-12-24T12:27:45 [WARNING] api.main — Validation error on /api/policies/compare-matrix: [{'type': 'too_short', 'loc': ('body', 'policy_ids'), 'msg': 'List should have at least 2 items after validation, not 1', 'input': ['ONLY-1'], 'ctx': {'field_type': 'List', 'min_length': 2, 'actual_length': 1}}]
+2026-12-24T12:27:45 [INFO] api.access — [RES]  POST /api/policies/compare-matrix | id=7260bff6 status=422 dur=1.8ms
+2026-12-24T12:27:45 [INFO] httpx — HTTP Request: POST http://testserver/api/policies/compare-matrix "HTTP/1.1 422 Unprocessable Entity"
+2026-12-24T12:27:45 [INFO] api.access — [REQ]  GET /api/policies/compare/export | id=5ec0db56 client=testclient
+2026-12-24T12:27:45 [ERROR] api.access — [ERR]  GET /api/policies/compare/export | id=5ec0db56 dur=2.1ms error='dict' object has no attribute 'hospital_name'
+  + Exception Group Traceback (most recent call last):
+  |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/_utils.py", line 104, in create_collapsing_task_group
+  |     async with anyio.create_task_group() as tg:
+  |                ~~~~~~~~~~~~~~~~~~~~~~~^^
+  |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/anyio/_backends/_asyncio.py", line 871, in __aexit__
+  |     raise BaseExceptionGroup(
+  |         "unhandled errors in a TaskGroup", self._exceptions
+  |     ) from None
+  | ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)
+  +-+---------------- 1 ----------------
+    | Traceback (most recent call last):
+    |   File "/home/ghostty/exl-Hackathon/api/middleware.py", line 44, in dispatch
+    |     response = await call_next(request)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 179, in call_next
+    |     raise app_exc from app_exc.__cause__ or app_exc.__context__
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 149, in coro
+    |     await self.app(scope, receive_or_disconnect, send_no_error)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 203, in __call__
+    |     response = await self.dispatch_func(request, call_next)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/home/ghostty/exl-Hackathon/api/middleware.py", line 203, in dispatch
+    |     return await call_next(request)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 179, in call_next
+    |     raise app_exc from app_exc.__cause__ or app_exc.__context__
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 149, in coro
+    |     await self.app(scope, receive_or_disconnect, send_no_error)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/cors.py", line 91, in __call__
+    |     await self.simple_response(scope, receive, send, request_headers=headers)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/cors.py", line 149, in simple_response
+    |     await self.app(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 203, in __call__
+    |     response = await self.dispatch_func(request, call_next)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/home/ghostty/exl-Hackathon/api/main.py", line 191, in add_security_headers
+    |     response = await call_next(request)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 179, in call_next
+    |     raise app_exc from app_exc.__cause__ or app_exc.__context__
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 149, in coro
+    |     await self.app(scope, receive_or_disconnect, send_no_error)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    |     await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    |     raise exc
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    |     await app(scope, receive, sender)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    |     await self.app(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/routing.py", line 697, in __call__
+    |     await self.middleware_stack(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 2969, in app
+    |     await route.handle(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 1926, in handle
+    |     await self.original_router.handle(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 3055, in handle
+    |     await included_router._handle_selected(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 1955, in _handle_selected
+    |     await original_route.handle(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 1379, in handle
+    |     await effective_context.app(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 179, in app
+    |     await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    |     raise exc
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    |     await app(scope, receive, sender)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 165, in app
+    |     response = await f(request)
+    |                ^^^^^^^^^^^^^^^^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 769, in app
+    |     raw_response = await run_endpoint_function(
+    |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |     ...<3 lines>...
+    |     )
+    |     ^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 390, in run_endpoint_function
+    |     return await run_in_threadpool(
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^
+    |         _run_sync_endpoint, function=dependant.call, arguments=values
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |     )
+    |     ^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/concurrency.py", line 34, in run_in_threadpool
+    |     return await anyio.to_thread.run_sync(func)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/anyio/to_thread.py", line 65, in run_sync
+    |     return await get_async_backend().run_sync_in_worker_thread(
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |         func, args, abandon_on_cancel=abandon_on_cancel, limiter=limiter
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |     )
+    |     ^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/anyio/_backends/_asyncio.py", line 2779, in run_sync_in_worker_thread
+    |     return await future
+    |            ^^^^^^^^^^^^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/anyio/_backends/_asyncio.py", line 1124, in run
+    |     result = context.run(func, *args)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/telemetry/_api.py", line 251, in _run_sync_endpoint
+    |     return function(**arguments)
+    |   File "/home/ghostty/exl-Hackathon/api/routers/policy_comparison.py", line 109, in export_comparison
+    |     comparison = svc.compare_cross_payer(
+    |         billing_code=billing_code,
+    |     ...<5 lines>...
+    |         include_non_dollar=include_non_dollar,
+    |     )
+    |   File "/home/ghostty/exl-Hackathon/api/services/policy_comparison_service.py", line 602, in compare_cross_payer
+    |     distinct_hospitals = sorted({r.hospital_name for r in mrf_rows if r.hospital_name})
+    |                                                                       ^^^^^^^^^^^^^^^
+    | AttributeError: 'dict' object has no attribute 'hospital_name'
+    +------------------------------------
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/ghostty/exl-Hackathon/api/middleware.py", line 44, in dispatch
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 179, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 149, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 203, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ghostty/exl-Hackathon/api/middleware.py", line 203, in dispatch
+    return await call_next(request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 179, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 149, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/cors.py", line 91, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/cors.py", line 149, in simple_response
+    await self.app(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 203, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ghostty/exl-Hackathon/api/main.py", line 191, in add_security_headers
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 179, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 149, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/routing.py", line 697, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 2969, in app
+    await route.handle(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 1926, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 3055, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 1955, in _handle_selected
+    await original_route.handle(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 1379, in handle
+    await effective_context.app(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 179, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 165, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 769, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<3 lines>...
+    )
+    ^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 390, in run_endpoint_function
+    return await run_in_threadpool(
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+        _run_sync_endpoint, function=dependant.call, arguments=values
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/concurrency.py", line 34, in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/anyio/to_thread.py", line 65, in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        func, args, abandon_on_cancel=abandon_on_cancel, limiter=limiter
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/anyio/_backends/_asyncio.py", line 2779, in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/anyio/_backends/_asyncio.py", line 1124, in run
+    result = context.run(func, *args)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/telemetry/_api.py", line 251, in _run_sync_endpoint
+    return function(**arguments)
+  File "/home/ghostty/exl-Hackathon/api/routers/policy_comparison.py", line 109, in export_comparison
+    comparison = svc.compare_cross_payer(
+        billing_code=billing_code,
+    ...<5 lines>...
+        include_non_dollar=include_non_dollar,
+    )
+  File "/home/ghostty/exl-Hackathon/api/services/policy_comparison_service.py", line 602, in compare_cross_payer
+    distinct_hospitals = sorted({r.hospital_name for r in mrf_rows if r.hospital_name})
+                                                                      ^^^^^^^^^^^^^^^
+AttributeError: 'dict' object has no attribute 'hospital_name'
+2026-12-24T12:27:45 [ERROR] api.main — Unhandled exception on GET /api/policies/compare/export: 'dict' object has no attribute 'hospital_name'
+  + Exception Group Traceback (most recent call last):
+  |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/_utils.py", line 104, in create_collapsing_task_group
+  |     async with anyio.create_task_group() as tg:
+  |                ~~~~~~~~~~~~~~~~~~~~~~~^^
+  |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/anyio/_backends/_asyncio.py", line 871, in __aexit__
+  |     raise BaseExceptionGroup(
+  |         "unhandled errors in a TaskGroup", self._exceptions
+  |     ) from None
+  | ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)
+  +-+---------------- 1 ----------------
+    | Traceback (most recent call last):
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/errors.py", line 164, in __call__
+    |     await self.app(scope, receive, _send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/telemetry/_asgi.py", line 164, in __call__
+    |     await self.app(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/_body_limit.py", line 80, in __call__
+    |     await self.app(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 203, in __call__
+    |     response = await self.dispatch_func(request, call_next)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/home/ghostty/exl-Hackathon/api/middleware.py", line 44, in dispatch
+    |     response = await call_next(request)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 179, in call_next
+    |     raise app_exc from app_exc.__cause__ or app_exc.__context__
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 149, in coro
+    |     await self.app(scope, receive_or_disconnect, send_no_error)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 203, in __call__
+    |     response = await self.dispatch_func(request, call_next)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/home/ghostty/exl-Hackathon/api/middleware.py", line 203, in dispatch
+    |     return await call_next(request)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 179, in call_next
+    |     raise app_exc from app_exc.__cause__ or app_exc.__context__
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 149, in coro
+    |     await self.app(scope, receive_or_disconnect, send_no_error)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/cors.py", line 91, in __call__
+    |     await self.simple_response(scope, receive, send, request_headers=headers)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/cors.py", line 149, in simple_response
+    |     await self.app(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 203, in __call__
+    |     response = await self.dispatch_func(request, call_next)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/home/ghostty/exl-Hackathon/api/main.py", line 191, in add_security_headers
+    |     response = await call_next(request)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 179, in call_next
+    |     raise app_exc from app_exc.__cause__ or app_exc.__context__
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 149, in coro
+    |     await self.app(scope, receive_or_disconnect, send_no_error)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    |     await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    |     raise exc
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    |     await app(scope, receive, sender)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    |     await self.app(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/routing.py", line 697, in __call__
+    |     await self.middleware_stack(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 2969, in app
+    |     await route.handle(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 1926, in handle
+    |     await self.original_router.handle(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 3055, in handle
+    |     await included_router._handle_selected(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 1955, in _handle_selected
+    |     await original_route.handle(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 1379, in handle
+    |     await effective_context.app(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 179, in app
+    |     await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    |     raise exc
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    |     await app(scope, receive, sender)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 165, in app
+    |     response = await f(request)
+    |                ^^^^^^^^^^^^^^^^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 769, in app
+    |     raw_response = await run_endpoint_function(
+    |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |     ...<3 lines>...
+    |     )
+    |     ^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 390, in run_endpoint_function
+    |     return await run_in_threadpool(
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^
+    |         _run_sync_endpoint, function=dependant.call, arguments=values
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |     )
+    |     ^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/concurrency.py", line 34, in run_in_threadpool
+    |     return await anyio.to_thread.run_sync(func)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/anyio/to_thread.py", line 65, in run_sync
+    |     return await get_async_backend().run_sync_in_worker_thread(
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |         func, args, abandon_on_cancel=abandon_on_cancel, limiter=limiter
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |     )
+    |     ^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/anyio/_backends/_asyncio.py", line 2779, in run_sync_in_worker_thread
+    |     return await future
+    |            ^^^^^^^^^^^^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/anyio/_backends/_asyncio.py", line 1124, in run
+    |     result = context.run(func, *args)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/telemetry/_api.py", line 251, in _run_sync_endpoint
+    |     return function(**arguments)
+    |   File "/home/ghostty/exl-Hackathon/api/routers/policy_comparison.py", line 109, in export_comparison
+    |     comparison = svc.compare_cross_payer(
+    |         billing_code=billing_code,
+    |     ...<5 lines>...
+    |         include_non_dollar=include_non_dollar,
+    |     )
+    |   File "/home/ghostty/exl-Hackathon/api/services/policy_comparison_service.py", line 602, in compare_cross_payer
+    |     distinct_hospitals = sorted({r.hospital_name for r in mrf_rows if r.hospital_name})
+    |                                                                       ^^^^^^^^^^^^^^^
+    | AttributeError: 'dict' object has no attribute 'hospital_name'
+    +------------------------------------
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/telemetry/_asgi.py", line 164, in __call__
+    await self.app(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/_body_limit.py", line 80, in __call__
+    await self.app(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 203, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ghostty/exl-Hackathon/api/middleware.py", line 44, in dispatch
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 179, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 149, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 203, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ghostty/exl-Hackathon/api/middleware.py", line 203, in dispatch
+    return await call_next(request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 179, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 149, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/cors.py", line 91, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/cors.py", line 149, in simple_response
+    await self.app(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 203, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ghostty/exl-Hackathon/api/main.py", line 191, in add_security_headers
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 179, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 149, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/routing.py", line 697, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 2969, in app
+    await route.handle(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 1926, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 3055, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 1955, in _handle_selected
+    await original_route.handle(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 1379, in handle
+    await effective_context.app(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 179, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 165, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 769, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<3 lines>...
+    )
+    ^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 390, in run_endpoint_function
+    return await run_in_threadpool(
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+        _run_sync_endpoint, function=dependant.call, arguments=values
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/concurrency.py", line 34, in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/anyio/to_thread.py", line 65, in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        func, args, abandon_on_cancel=abandon_on_cancel, limiter=limiter
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/anyio/_backends/_asyncio.py", line 2779, in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/anyio/_backends/_asyncio.py", line 1124, in run
+    result = context.run(func, *args)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/telemetry/_api.py", line 251, in _run_sync_endpoint
+    return function(**arguments)
+  File "/home/ghostty/exl-Hackathon/api/routers/policy_comparison.py", line 109, in export_comparison
+    comparison = svc.compare_cross_payer(
+        billing_code=billing_code,
+    ...<5 lines>...
+        include_non_dollar=include_non_dollar,
+    )
+  File "/home/ghostty/exl-Hackathon/api/services/policy_comparison_service.py", line 602, in compare_cross_payer
+    distinct_hospitals = sorted({r.hospital_name for r in mrf_rows if r.hospital_name})
+                                                                      ^^^^^^^^^^^^^^^
+AttributeError: 'dict' object has no attribute 'hospital_name'
+2026-12-24T12:27:45 [INFO] httpx — HTTP Request: GET http://testserver/api/policies/compare/export?drg_code=470&format=csv "HTTP/1.1 500 Internal Server Error"
+------------------------------ Captured log call -------------------------------
+INFO     api.access:middleware.py:35 [REQ]  GET /api/policies/compare | id=ede0ba49 client=testclient
+INFO     api.access:middleware.py:55 [RES]  GET /api/policies/compare | id=ede0ba49 status=422 dur=25.8ms
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/api/policies/compare "HTTP/1.1 422 Unprocessable Entity"
+INFO     api.access:middleware.py:35 [REQ]  POST /api/policies/compare-matrix | id=7260bff6 client=testclient
+WARNING  api.main:main.py:254 Validation error on /api/policies/compare-matrix: [{'type': 'too_short', 'loc': ('body', 'policy_ids'), 'msg': 'List should have at least 2 items after validation, not 1', 'input': ['ONLY-1'], 'ctx': {'field_type': 'List', 'min_length': 2, 'actual_length': 1}}]
+INFO     api.access:middleware.py:55 [RES]  POST /api/policies/compare-matrix | id=7260bff6 status=422 dur=1.8ms
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/api/policies/compare-matrix "HTTP/1.1 422 Unprocessable Entity"
+INFO     api.access:middleware.py:35 [REQ]  GET /api/policies/compare/export | id=5ec0db56 client=testclient
+ERROR    api.access:middleware.py:47 [ERR]  GET /api/policies/compare/export | id=5ec0db56 dur=2.1ms error='dict' object has no attribute 'hospital_name'
+  + Exception Group Traceback (most recent call last):
+  |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/_utils.py", line 104, in create_collapsing_task_group
+  |     async with anyio.create_task_group() as tg:
+  |                ~~~~~~~~~~~~~~~~~~~~~~~^^
+  |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/anyio/_backends/_asyncio.py", line 871, in __aexit__
+  |     raise BaseExceptionGroup(
+  |         "unhandled errors in a TaskGroup", self._exceptions
+  |     ) from None
+  | ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)
+  +-+---------------- 1 ----------------
+    | Traceback (most recent call last):
+    |   File "/home/ghostty/exl-Hackathon/api/middleware.py", line 44, in dispatch
+    |     response = await call_next(request)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 179, in call_next
+    |     raise app_exc from app_exc.__cause__ or app_exc.__context__
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 149, in coro
+    |     await self.app(scope, receive_or_disconnect, send_no_error)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 203, in __call__
+    |     response = await self.dispatch_func(request, call_next)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/home/ghostty/exl-Hackathon/api/middleware.py", line 203, in dispatch
+    |     return await call_next(request)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 179, in call_next
+    |     raise app_exc from app_exc.__cause__ or app_exc.__context__
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 149, in coro
+    |     await self.app(scope, receive_or_disconnect, send_no_error)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/cors.py", line 91, in __call__
+    |     await self.simple_response(scope, receive, send, request_headers=headers)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/cors.py", line 149, in simple_response
+    |     await self.app(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 203, in __call__
+    |     response = await self.dispatch_func(request, call_next)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/home/ghostty/exl-Hackathon/api/main.py", line 191, in add_security_headers
+    |     response = await call_next(request)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 179, in call_next
+    |     raise app_exc from app_exc.__cause__ or app_exc.__context__
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 149, in coro
+    |     await self.app(scope, receive_or_disconnect, send_no_error)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    |     await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    |     raise exc
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    |     await app(scope, receive, sender)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    |     await self.app(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/routing.py", line 697, in __call__
+    |     await self.middleware_stack(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 2969, in app
+    |     await route.handle(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 1926, in handle
+    |     await self.original_router.handle(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 3055, in handle
+    |     await included_router._handle_selected(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 1955, in _handle_selected
+    |     await original_route.handle(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 1379, in handle
+    |     await effective_context.app(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 179, in app
+    |     await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    |     raise exc
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    |     await app(scope, receive, sender)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 165, in app
+    |     response = await f(request)
+    |                ^^^^^^^^^^^^^^^^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 769, in app
+    |     raw_response = await run_endpoint_function(
+    |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |     ...<3 lines>...
+    |     )
+    |     ^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 390, in run_endpoint_function
+    |     return await run_in_threadpool(
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^
+    |         _run_sync_endpoint, function=dependant.call, arguments=values
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |     )
+    |     ^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/concurrency.py", line 34, in run_in_threadpool
+    |     return await anyio.to_thread.run_sync(func)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/anyio/to_thread.py", line 65, in run_sync
+    |     return await get_async_backend().run_sync_in_worker_thread(
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |         func, args, abandon_on_cancel=abandon_on_cancel, limiter=limiter
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |     )
+    |     ^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/anyio/_backends/_asyncio.py", line 2779, in run_sync_in_worker_thread
+    |     return await future
+    |            ^^^^^^^^^^^^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/anyio/_backends/_asyncio.py", line 1124, in run
+    |     result = context.run(func, *args)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/telemetry/_api.py", line 251, in _run_sync_endpoint
+    |     return function(**arguments)
+    |   File "/home/ghostty/exl-Hackathon/api/routers/policy_comparison.py", line 109, in export_comparison
+    |     comparison = svc.compare_cross_payer(
+    |         billing_code=billing_code,
+    |     ...<5 lines>...
+    |         include_non_dollar=include_non_dollar,
+    |     )
+    |   File "/home/ghostty/exl-Hackathon/api/services/policy_comparison_service.py", line 602, in compare_cross_payer
+    |     distinct_hospitals = sorted({r.hospital_name for r in mrf_rows if r.hospital_name})
+    |                                                                       ^^^^^^^^^^^^^^^
+    | AttributeError: 'dict' object has no attribute 'hospital_name'
+    +------------------------------------
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/ghostty/exl-Hackathon/api/middleware.py", line 44, in dispatch
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 179, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 149, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 203, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ghostty/exl-Hackathon/api/middleware.py", line 203, in dispatch
+    return await call_next(request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 179, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 149, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/cors.py", line 91, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/cors.py", line 149, in simple_response
+    await self.app(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 203, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ghostty/exl-Hackathon/api/main.py", line 191, in add_security_headers
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 179, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 149, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/routing.py", line 697, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 2969, in app
+    await route.handle(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 1926, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 3055, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 1955, in _handle_selected
+    await original_route.handle(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 1379, in handle
+    await effective_context.app(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 179, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 165, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 769, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<3 lines>...
+    )
+    ^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 390, in run_endpoint_function
+    return await run_in_threadpool(
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+        _run_sync_endpoint, function=dependant.call, arguments=values
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/concurrency.py", line 34, in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/anyio/to_thread.py", line 65, in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        func, args, abandon_on_cancel=abandon_on_cancel, limiter=limiter
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/anyio/_backends/_asyncio.py", line 2779, in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/anyio/_backends/_asyncio.py", line 1124, in run
+    result = context.run(func, *args)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/telemetry/_api.py", line 251, in _run_sync_endpoint
+    return function(**arguments)
+  File "/home/ghostty/exl-Hackathon/api/routers/policy_comparison.py", line 109, in export_comparison
+    comparison = svc.compare_cross_payer(
+        billing_code=billing_code,
+    ...<5 lines>...
+        include_non_dollar=include_non_dollar,
+    )
+  File "/home/ghostty/exl-Hackathon/api/services/policy_comparison_service.py", line 602, in compare_cross_payer
+    distinct_hospitals = sorted({r.hospital_name for r in mrf_rows if r.hospital_name})
+                                                                      ^^^^^^^^^^^^^^^
+AttributeError: 'dict' object has no attribute 'hospital_name'
+ERROR    api.main:main.py:270 Unhandled exception on GET /api/policies/compare/export: 'dict' object has no attribute 'hospital_name'
+  + Exception Group Traceback (most recent call last):
+  |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/_utils.py", line 104, in create_collapsing_task_group
+  |     async with anyio.create_task_group() as tg:
+  |                ~~~~~~~~~~~~~~~~~~~~~~~^^
+  |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/anyio/_backends/_asyncio.py", line 871, in __aexit__
+  |     raise BaseExceptionGroup(
+  |         "unhandled errors in a TaskGroup", self._exceptions
+  |     ) from None
+  | ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)
+  +-+---------------- 1 ----------------
+    | Traceback (most recent call last):
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/errors.py", line 164, in __call__
+    |     await self.app(scope, receive, _send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/telemetry/_asgi.py", line 164, in __call__
+    |     await self.app(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/_body_limit.py", line 80, in __call__
+    |     await self.app(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 203, in __call__
+    |     response = await self.dispatch_func(request, call_next)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/home/ghostty/exl-Hackathon/api/middleware.py", line 44, in dispatch
+    |     response = await call_next(request)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 179, in call_next
+    |     raise app_exc from app_exc.__cause__ or app_exc.__context__
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 149, in coro
+    |     await self.app(scope, receive_or_disconnect, send_no_error)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 203, in __call__
+    |     response = await self.dispatch_func(request, call_next)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/home/ghostty/exl-Hackathon/api/middleware.py", line 203, in dispatch
+    |     return await call_next(request)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 179, in call_next
+    |     raise app_exc from app_exc.__cause__ or app_exc.__context__
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 149, in coro
+    |     await self.app(scope, receive_or_disconnect, send_no_error)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/cors.py", line 91, in __call__
+    |     await self.simple_response(scope, receive, send, request_headers=headers)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/cors.py", line 149, in simple_response
+    |     await self.app(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 203, in __call__
+    |     response = await self.dispatch_func(request, call_next)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/home/ghostty/exl-Hackathon/api/main.py", line 191, in add_security_headers
+    |     response = await call_next(request)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 179, in call_next
+    |     raise app_exc from app_exc.__cause__ or app_exc.__context__
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 149, in coro
+    |     await self.app(scope, receive_or_disconnect, send_no_error)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    |     await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    |     raise exc
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    |     await app(scope, receive, sender)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    |     await self.app(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/routing.py", line 697, in __call__
+    |     await self.middleware_stack(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 2969, in app
+    |     await route.handle(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 1926, in handle
+    |     await self.original_router.handle(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 3055, in handle
+    |     await included_router._handle_selected(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 1955, in _handle_selected
+    |     await original_route.handle(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 1379, in handle
+    |     await effective_context.app(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 179, in app
+    |     await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    |     raise exc
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    |     await app(scope, receive, sender)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 165, in app
+    |     response = await f(request)
+    |                ^^^^^^^^^^^^^^^^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 769, in app
+    |     raw_response = await run_endpoint_function(
+    |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |     ...<3 lines>...
+    |     )
+    |     ^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 390, in run_endpoint_function
+    |     return await run_in_threadpool(
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^
+    |         _run_sync_endpoint, function=dependant.call, arguments=values
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |     )
+    |     ^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/concurrency.py", line 34, in run_in_threadpool
+    |     return await anyio.to_thread.run_sync(func)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/anyio/to_thread.py", line 65, in run_sync
+    |     return await get_async_backend().run_sync_in_worker_thread(
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |         func, args, abandon_on_cancel=abandon_on_cancel, limiter=limiter
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |     )
+    |     ^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/anyio/_backends/_asyncio.py", line 2779, in run_sync_in_worker_thread
+    |     return await future
+    |            ^^^^^^^^^^^^
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/anyio/_backends/_asyncio.py", line 1124, in run
+    |     result = context.run(func, *args)
+    |   File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/telemetry/_api.py", line 251, in _run_sync_endpoint
+    |     return function(**arguments)
+    |   File "/home/ghostty/exl-Hackathon/api/routers/policy_comparison.py", line 109, in export_comparison
+    |     comparison = svc.compare_cross_payer(
+    |         billing_code=billing_code,
+    |     ...<5 lines>...
+    |         include_non_dollar=include_non_dollar,
+    |     )
+    |   File "/home/ghostty/exl-Hackathon/api/services/policy_comparison_service.py", line 602, in compare_cross_payer
+    |     distinct_hospitals = sorted({r.hospital_name for r in mrf_rows if r.hospital_name})
+    |                                                                       ^^^^^^^^^^^^^^^
+    | AttributeError: 'dict' object has no attribute 'hospital_name'
+    +------------------------------------
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/telemetry/_asgi.py", line 164, in __call__
+    await self.app(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/_body_limit.py", line 80, in __call__
+    await self.app(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 203, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ghostty/exl-Hackathon/api/middleware.py", line 44, in dispatch
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 179, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 149, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 203, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ghostty/exl-Hackathon/api/middleware.py", line 203, in dispatch
+    return await call_next(request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 179, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 149, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/cors.py", line 91, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/cors.py", line 149, in simple_response
+    await self.app(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 203, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ghostty/exl-Hackathon/api/main.py", line 191, in add_security_headers
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 179, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 149, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/routing.py", line 697, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 2969, in app
+    await route.handle(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 1926, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 3055, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 1955, in _handle_selected
+    await original_route.handle(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 1379, in handle
+    await effective_context.app(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 179, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 165, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 769, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<3 lines>...
+    )
+    ^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 390, in run_endpoint_function
+    return await run_in_threadpool(
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+        _run_sync_endpoint, function=dependant.call, arguments=values
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/concurrency.py", line 34, in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/anyio/to_thread.py", line 65, in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        func, args, abandon_on_cancel=abandon_on_cancel, limiter=limiter
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/anyio/_backends/_asyncio.py", line 2779, in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/anyio/_backends/_asyncio.py", line 1124, in run
+    result = context.run(func, *args)
+  File "/home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/telemetry/_api.py", line 251, in _run_sync_endpoint
+    return function(**arguments)
+  File "/home/ghostty/exl-Hackathon/api/routers/policy_comparison.py", line 109, in export_comparison
+    comparison = svc.compare_cross_payer(
+        billing_code=billing_code,
+    ...<5 lines>...
+        include_non_dollar=include_non_dollar,
+    )
+  File "/home/ghostty/exl-Hackathon/api/services/policy_comparison_service.py", line 602, in compare_cross_payer
+    distinct_hospitals = sorted({r.hospital_name for r in mrf_rows if r.hospital_name})
+                                                                      ^^^^^^^^^^^^^^^
+AttributeError: 'dict' object has no attribute 'hospital_name'
+INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/api/policies/compare/export?drg_code=470&format=csv "HTTP/1.1 500 Internal Server Error"
+--------------------------- Captured stderr teardown ---------------------------
+2026-12-24T12:27:46 [INFO] api.main — 🛑 MediVerify API shutting down …
+2026-12-24T12:27:46 [INFO] api.ws — All 0 WebSocket connections closed
+2026-12-24T12:27:46 [INFO] api.main — ✅ WebSocket connections closed
+2026-12-24T12:27:46 [INFO] api.main — ✅ Database connection pool closed
+---------------------------- Captured log teardown -----------------------------
+INFO     api.main:main.py:132 🛑 MediVerify API shutting down …
+INFO     api.ws:ws.py:126 All 0 WebSocket connections closed
+INFO     api.main:main.py:138 ✅ WebSocket connections closed
+INFO     api.main:main.py:146 ✅ Database connection pool closed
+___________________ TestPushRecord.test_fraud_score_in_range ___________________
+tests/test_provider_api.py:386: in test_fraud_score_in_range
+    score = resp.json()["fraud_score"]
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'fraud_score'
+---------------------------- Captured stderr setup -----------------------------
+2026-12-24T12:27:46 [INFO] api.access — RateLimitMiddleware: global=120 req/min, auth=30 req/min
+2026-12-24T12:27:46 [INFO] api.main — 🚀 MediVerify API starting up …
+2026-12-24T12:27:46 [INFO] api.main — Config: log_level=INFO log_format=text rate_limit=120 auth_limit=30
+2026-12-24T12:27:46 [INFO] api.main — Connecting to PostgreSQL @ aws-1-ap-southeast-1.pooler.supabase.com:6543/postgres?sslmode=require
+2026-12-24T12:27:46 [INFO] api.main — ✅ Database connection pool established
+2026-12-24T12:27:46 [INFO] api.main — ✅ Connected. Ledger length = 0 block(s).
+------------------------------ Captured log setup ------------------------------
+INFO     api.access:middleware.py:123 RateLimitMiddleware: global=120 req/min, auth=30 req/min
+----------------------------- Captured stderr call -----------------------------
+2026-12-24T12:27:46 [INFO] api.access — [REQ]  POST /api/provider/token | id=070b2378 client=testclient
+2026-12-24T12:27:46 [INFO] api.routers.provider — Provider token issued | client_id=HOSPITAL-test01
+2026-12-24T12:27:46 [INFO] api.access — [RES]  POST /api/provider/token | id=070b2378 status=200 dur=22.0ms
+2026-12-24T12:27:46 [INFO] httpx — HTTP Request: POST http://testserver/api/provider/token "HTTP/1.1 200 OK"
+2026-12-24T12:27:46 [INFO] api.access — [REQ]  POST /api/provider/records | id=ae8ee06a client=testclient
+2026-12-24T12:27:46 [INFO] api.routers.provider — POST /api/provider/records | client=HOSPITAL-test01 hospital=HOSPITAL-test01 patient=PATIENT-abc123
+2026-12-24T12:27:46 [INFO] api.services.provider_service — Provider push | client=HOSPITAL-test01 hospital=HOSPITAL-test01 patient=PATIENT-abc123 amount=1500.00 items=1
+2026-12-24T12:27:46 [INFO] api.access — [RES]  POST /api/provider/records | id=ae8ee06a status=403 dur=2.2ms
+2026-12-24T12:27:46 [INFO] httpx — HTTP Request: POST http://testserver/api/provider/records "HTTP/1.1 403 Forbidden"
+------------------------------ Captured log call -------------------------------
+INFO     api.access:middleware.py:35 [REQ]  POST /api/provider/token | id=070b2378 client=testclient
+INFO     api.routers.provider:provider.py:99 Provider token issued | client_id=HOSPITAL-test01
+INFO     api.access:middleware.py:55 [RES]  POST /api/provider/token | id=070b2378 status=200 dur=22.0ms
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/api/provider/token "HTTP/1.1 200 OK"
+INFO     api.access:middleware.py:35 [REQ]  POST /api/provider/records | id=ae8ee06a client=testclient
+INFO     api.routers.provider:provider.py:147 POST /api/provider/records | client=HOSPITAL-test01 hospital=HOSPITAL-test01 patient=PATIENT-abc123
+INFO     api.services.provider_service:provider_service.py:114 Provider push | client=HOSPITAL-test01 hospital=HOSPITAL-test01 patient=PATIENT-abc123 amount=1500.00 items=1
+INFO     api.access:middleware.py:55 [RES]  POST /api/provider/records | id=ae8ee06a status=403 dur=2.2ms
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/api/provider/records "HTTP/1.1 403 Forbidden"
+--------------------------- Captured stderr teardown ---------------------------
+2026-12-24T12:27:46 [INFO] api.main — 🛑 MediVerify API shutting down …
+2026-12-24T12:27:46 [INFO] api.ws — All 0 WebSocket connections closed
+2026-12-24T12:27:46 [INFO] api.main — ✅ WebSocket connections closed
+2026-12-24T12:27:46 [INFO] api.main — ✅ Database connection pool closed
+---------------------------- Captured log teardown -----------------------------
+INFO     api.main:main.py:132 🛑 MediVerify API shutting down …
+INFO     api.ws:ws.py:126 All 0 WebSocket connections closed
+INFO     api.main:main.py:138 ✅ WebSocket connections closed
+INFO     api.main:main.py:146 ✅ Database connection pool closed
+_______ TestPushRecord.test_multiple_pushes_generate_distinct_claim_ids ________
+tests/test_provider_api.py:394: in test_multiple_pushes_generate_distinct_claim_ids
+    assert resp.status_code == 202
+E   assert 403 == 202
+E    +  where 403 = <Response [403 Forbidden]>.status_code
+---------------------------- Captured stderr setup -----------------------------
+2026-12-24T12:27:46 [INFO] api.access — RateLimitMiddleware: global=120 req/min, auth=30 req/min
+2026-12-24T12:27:46 [INFO] api.main — 🚀 MediVerify API starting up …
+2026-12-24T12:27:46 [INFO] api.main — Config: log_level=INFO log_format=text rate_limit=120 auth_limit=30
+2026-12-24T12:27:46 [INFO] api.main — Connecting to PostgreSQL @ aws-1-ap-southeast-1.pooler.supabase.com:6543/postgres?sslmode=require
+2026-12-24T12:27:46 [INFO] api.main — ✅ Database connection pool established
+2026-12-24T12:27:46 [INFO] api.main — ✅ Connected. Ledger length = 0 block(s).
+------------------------------ Captured log setup ------------------------------
+INFO     api.access:middleware.py:123 RateLimitMiddleware: global=120 req/min, auth=30 req/min
+----------------------------- Captured stderr call -----------------------------
+2026-12-24T12:27:46 [INFO] api.access — [REQ]  POST /api/provider/token | id=836c4fa7 client=testclient
+2026-12-24T12:27:46 [INFO] api.routers.provider — Provider token issued | client_id=HOSPITAL-test01
+2026-12-24T12:27:46 [INFO] api.access — [RES]  POST /api/provider/token | id=836c4fa7 status=200 dur=12.6ms
+2026-12-24T12:27:46 [INFO] httpx — HTTP Request: POST http://testserver/api/provider/token "HTTP/1.1 200 OK"
+2026-12-24T12:27:46 [INFO] api.access — [REQ]  POST /api/provider/records | id=0db96fdb client=testclient
+2026-12-24T12:27:46 [INFO] api.routers.provider — POST /api/provider/records | client=HOSPITAL-test01 hospital=HOSPITAL-test01 patient=PATIENT-abc123
+2026-12-24T12:27:46 [INFO] api.services.provider_service — Provider push | client=HOSPITAL-test01 hospital=HOSPITAL-test01 patient=PATIENT-abc123 amount=1500.00 items=1
+2026-12-24T12:27:46 [INFO] api.access — [RES]  POST /api/provider/records | id=0db96fdb status=403 dur=2.2ms
+2026-12-24T12:27:46 [INFO] httpx — HTTP Request: POST http://testserver/api/provider/records "HTTP/1.1 403 Forbidden"
+------------------------------ Captured log call -------------------------------
+INFO     api.access:middleware.py:35 [REQ]  POST /api/provider/token | id=836c4fa7 client=testclient
+INFO     api.routers.provider:provider.py:99 Provider token issued | client_id=HOSPITAL-test01
+INFO     api.access:middleware.py:55 [RES]  POST /api/provider/token | id=836c4fa7 status=200 dur=12.6ms
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/api/provider/token "HTTP/1.1 200 OK"
+INFO     api.access:middleware.py:35 [REQ]  POST /api/provider/records | id=0db96fdb client=testclient
+INFO     api.routers.provider:provider.py:147 POST /api/provider/records | client=HOSPITAL-test01 hospital=HOSPITAL-test01 patient=PATIENT-abc123
+INFO     api.services.provider_service:provider_service.py:114 Provider push | client=HOSPITAL-test01 hospital=HOSPITAL-test01 patient=PATIENT-abc123 amount=1500.00 items=1
+INFO     api.access:middleware.py:55 [RES]  POST /api/provider/records | id=0db96fdb status=403 dur=2.2ms
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/api/provider/records "HTTP/1.1 403 Forbidden"
+--------------------------- Captured stderr teardown ---------------------------
+2026-12-24T12:27:46 [INFO] api.main — 🛑 MediVerify API shutting down …
+2026-12-24T12:27:46 [INFO] api.ws — All 0 WebSocket connections closed
+2026-12-24T12:27:46 [INFO] api.main — ✅ WebSocket connections closed
+2026-12-24T12:27:46 [INFO] api.main — ✅ Database connection pool closed
+---------------------------- Captured log teardown -----------------------------
+INFO     api.main:main.py:132 🛑 MediVerify API shutting down …
+INFO     api.ws:ws.py:126 All 0 WebSocket connections closed
+INFO     api.main:main.py:138 ✅ WebSocket connections closed
+INFO     api.main:main.py:146 ✅ Database connection pool closed
+________________ TestGetRecord.test_get_own_record_returns_200 _________________
+tests/test_provider_api.py:412: in test_get_own_record_returns_200
+    claim_id = self._push_and_get_claim_id(client, token)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_provider_api.py:407: in _push_and_get_claim_id
+    assert resp.status_code == 202
+E   assert 403 == 202
+E    +  where 403 = <Response [403 Forbidden]>.status_code
+---------------------------- Captured stderr setup -----------------------------
+2026-12-24T12:27:46 [INFO] api.access — RateLimitMiddleware: global=120 req/min, auth=30 req/min
+2026-12-24T12:27:46 [INFO] api.main — 🚀 MediVerify API starting up …
+2026-12-24T12:27:46 [INFO] api.main — Config: log_level=INFO log_format=text rate_limit=120 auth_limit=30
+2026-12-24T12:27:46 [INFO] api.main — Connecting to PostgreSQL @ aws-1-ap-southeast-1.pooler.supabase.com:6543/postgres?sslmode=require
+2026-12-24T12:27:46 [INFO] api.main — ✅ Database connection pool established
+2026-12-24T12:27:46 [INFO] api.main — ✅ Connected. Ledger length = 0 block(s).
+------------------------------ Captured log setup ------------------------------
+INFO     api.access:middleware.py:123 RateLimitMiddleware: global=120 req/min, auth=30 req/min
+----------------------------- Captured stderr call -----------------------------
+2026-12-24T12:27:46 [INFO] api.access — [REQ]  POST /api/provider/token | id=74589fcd client=testclient
+2026-12-24T12:27:46 [INFO] api.routers.provider — Provider token issued | client_id=HOSPITAL-test01
+2026-12-24T12:27:46 [INFO] api.access — [RES]  POST /api/provider/token | id=74589fcd status=200 dur=12.4ms
+2026-12-24T12:27:46 [INFO] httpx — HTTP Request: POST http://testserver/api/provider/token "HTTP/1.1 200 OK"
+2026-12-24T12:27:46 [INFO] api.access — [REQ]  POST /api/provider/records | id=d4dc0331 client=testclient
+2026-12-24T12:27:46 [INFO] api.routers.provider — POST /api/provider/records | client=HOSPITAL-test01 hospital=HOSPITAL-test01 patient=PATIENT-abc123
+2026-12-24T12:27:46 [INFO] api.services.provider_service — Provider push | client=HOSPITAL-test01 hospital=HOSPITAL-test01 patient=PATIENT-abc123 amount=1500.00 items=1
+2026-12-24T12:27:46 [INFO] api.access — [RES]  POST /api/provider/records | id=d4dc0331 status=403 dur=2.2ms
+2026-12-24T12:27:46 [INFO] httpx — HTTP Request: POST http://testserver/api/provider/records "HTTP/1.1 403 Forbidden"
+------------------------------ Captured log call -------------------------------
+INFO     api.access:middleware.py:35 [REQ]  POST /api/provider/token | id=74589fcd client=testclient
+INFO     api.routers.provider:provider.py:99 Provider token issued | client_id=HOSPITAL-test01
+INFO     api.access:middleware.py:55 [RES]  POST /api/provider/token | id=74589fcd status=200 dur=12.4ms
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/api/provider/token "HTTP/1.1 200 OK"
+INFO     api.access:middleware.py:35 [REQ]  POST /api/provider/records | id=d4dc0331 client=testclient
+INFO     api.routers.provider:provider.py:147 POST /api/provider/records | client=HOSPITAL-test01 hospital=HOSPITAL-test01 patient=PATIENT-abc123
+INFO     api.services.provider_service:provider_service.py:114 Provider push | client=HOSPITAL-test01 hospital=HOSPITAL-test01 patient=PATIENT-abc123 amount=1500.00 items=1
+INFO     api.access:middleware.py:55 [RES]  POST /api/provider/records | id=d4dc0331 status=403 dur=2.2ms
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/api/provider/records "HTTP/1.1 403 Forbidden"
+--------------------------- Captured stderr teardown ---------------------------
+2026-12-24T12:27:46 [INFO] api.main — 🛑 MediVerify API shutting down …
+2026-12-24T12:27:46 [INFO] api.ws — All 0 WebSocket connections closed
+2026-12-24T12:27:46 [INFO] api.main — ✅ WebSocket connections closed
+2026-12-24T12:27:46 [INFO] api.main — ✅ Database connection pool closed
+---------------------------- Captured log teardown -----------------------------
+INFO     api.main:main.py:132 🛑 MediVerify API shutting down …
+INFO     api.ws:ws.py:126 All 0 WebSocket connections closed
+INFO     api.main:main.py:138 ✅ WebSocket connections closed
+INFO     api.main:main.py:146 ✅ Database connection pool closed
+__________________ TestGetRecord.test_get_record_has_claim_id __________________
+tests/test_provider_api.py:418: in test_get_record_has_claim_id
+    claim_id = self._push_and_get_claim_id(client, token)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_provider_api.py:407: in _push_and_get_claim_id
+    assert resp.status_code == 202
+E   assert 403 == 202
+E    +  where 403 = <Response [403 Forbidden]>.status_code
+---------------------------- Captured stderr setup -----------------------------
+2026-12-24T12:27:46 [INFO] api.access — RateLimitMiddleware: global=120 req/min, auth=30 req/min
+2026-12-24T12:27:46 [INFO] api.main — 🚀 MediVerify API starting up …
+2026-12-24T12:27:46 [INFO] api.main — Config: log_level=INFO log_format=text rate_limit=120 auth_limit=30
+2026-12-24T12:27:46 [INFO] api.main — Connecting to PostgreSQL @ aws-1-ap-southeast-1.pooler.supabase.com:6543/postgres?sslmode=require
+2026-12-24T12:27:46 [INFO] api.main — ✅ Database connection pool established
+2026-12-24T12:27:46 [INFO] api.main — ✅ Connected. Ledger length = 0 block(s).
+------------------------------ Captured log setup ------------------------------
+INFO     api.access:middleware.py:123 RateLimitMiddleware: global=120 req/min, auth=30 req/min
+----------------------------- Captured stderr call -----------------------------
+2026-12-24T12:27:46 [INFO] api.access — [REQ]  POST /api/provider/token | id=513a6cbb client=testclient
+2026-12-24T12:27:46 [INFO] api.routers.provider — Provider token issued | client_id=HOSPITAL-test01
+2026-12-24T12:27:46 [INFO] api.access — [RES]  POST /api/provider/token | id=513a6cbb status=200 dur=14.3ms
+2026-12-24T12:27:46 [INFO] httpx — HTTP Request: POST http://testserver/api/provider/token "HTTP/1.1 200 OK"
+2026-12-24T12:27:46 [INFO] api.access — [REQ]  POST /api/provider/records | id=047b815b client=testclient
+2026-12-24T12:27:46 [INFO] api.routers.provider — POST /api/provider/records | client=HOSPITAL-test01 hospital=HOSPITAL-test01 patient=PATIENT-abc123
+2026-12-24T12:27:46 [INFO] api.services.provider_service — Provider push | client=HOSPITAL-test01 hospital=HOSPITAL-test01 patient=PATIENT-abc123 amount=1500.00 items=1
+2026-12-24T12:27:46 [INFO] api.access — [RES]  POST /api/provider/records | id=047b815b status=403 dur=2.2ms
+2026-12-24T12:27:46 [INFO] httpx — HTTP Request: POST http://testserver/api/provider/records "HTTP/1.1 403 Forbidden"
+------------------------------ Captured log call -------------------------------
+INFO     api.access:middleware.py:35 [REQ]  POST /api/provider/token | id=513a6cbb client=testclient
+INFO     api.routers.provider:provider.py:99 Provider token issued | client_id=HOSPITAL-test01
+INFO     api.access:middleware.py:55 [RES]  POST /api/provider/token | id=513a6cbb status=200 dur=14.3ms
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/api/provider/token "HTTP/1.1 200 OK"
+INFO     api.access:middleware.py:35 [REQ]  POST /api/provider/records | id=047b815b client=testclient
+INFO     api.routers.provider:provider.py:147 POST /api/provider/records | client=HOSPITAL-test01 hospital=HOSPITAL-test01 patient=PATIENT-abc123
+INFO     api.services.provider_service:provider_service.py:114 Provider push | client=HOSPITAL-test01 hospital=HOSPITAL-test01 patient=PATIENT-abc123 amount=1500.00 items=1
+INFO     api.access:middleware.py:55 [RES]  POST /api/provider/records | id=047b815b status=403 dur=2.2ms
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/api/provider/records "HTTP/1.1 403 Forbidden"
+--------------------------- Captured stderr teardown ---------------------------
+2026-12-24T12:27:46 [INFO] api.main — 🛑 MediVerify API shutting down …
+2026-12-24T12:27:46 [INFO] api.ws — All 0 WebSocket connections closed
+2026-12-24T12:27:46 [INFO] api.main — ✅ WebSocket connections closed
+2026-12-24T12:27:46 [INFO] api.main — ✅ Database connection pool closed
+---------------------------- Captured log teardown -----------------------------
+INFO     api.main:main.py:132 🛑 MediVerify API shutting down …
+INFO     api.ws:ws.py:126 All 0 WebSocket connections closed
+INFO     api.main:main.py:138 ✅ WebSocket connections closed
+INFO     api.main:main.py:146 ✅ Database connection pool closed
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+api/schemas/provider.py:30
+  /home/ghostty/exl-Hackathon/api/schemas/provider.py:30: PydanticDeprecatedSince20: Using extra keyword arguments on `Field` is deprecated and will be removed. Use `json_schema_extra` instead. (Extra keys: 'example'). Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    client_id: str = Field(..., description="Registered client identifier.", example="hospital_a")
+
+api/schemas/provider.py:31
+  /home/ghostty/exl-Hackathon/api/schemas/provider.py:31: PydanticDeprecatedSince20: Using extra keyword arguments on `Field` is deprecated and will be removed. Use `json_schema_extra` instead. (Extra keys: 'example'). Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    client_secret: str = Field(..., description="Shared client secret.", example="secret_a")
+
+api/schemas/provider.py:32
+  /home/ghostty/exl-Hackathon/api/schemas/provider.py:32: PydanticDeprecatedSince20: Using extra keyword arguments on `Field` is deprecated and will be removed. Use `json_schema_extra` instead. (Extra keys: 'example'). Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    scope: Optional[str] = Field(
+
+api/schemas/provider.py:53
+  /home/ghostty/exl-Hackathon/api/schemas/provider.py:53: PydanticDeprecatedSince20: Using extra keyword arguments on `Field` is deprecated and will be removed. Use `json_schema_extra` instead. (Extra keys: 'example'). Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    bill_category: str = Field(..., example="Radiology")
+
+api/schemas/provider.py:54
+  /home/ghostty/exl-Hackathon/api/schemas/provider.py:54: PydanticDeprecatedSince20: Using extra keyword arguments on `Field` is deprecated and will be removed. Use `json_schema_extra` instead. (Extra keys: 'example'). Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    bill_item_name: str = Field(..., example="MRI Scan")
+
+api/schemas/provider.py:56
+  /home/ghostty/exl-Hackathon/api/schemas/provider.py:56: PydanticDeprecatedSince20: Using extra keyword arguments on `Field` is deprecated and will be removed. Use `json_schema_extra` instead. (Extra keys: 'example'). Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    unit_price: float = Field(..., ge=0.0, example=850.00)
+
+api/schemas/provider.py:57
+  /home/ghostty/exl-Hackathon/api/schemas/provider.py:57: PydanticDeprecatedSince20: Using extra keyword arguments on `Field` is deprecated and will be removed. Use `json_schema_extra` instead. (Extra keys: 'example'). Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    total_price: float = Field(..., ge=0.0, example=850.00)
+
+api/schemas/provider.py:70
+  /home/ghostty/exl-Hackathon/api/schemas/provider.py:70: PydanticDeprecatedSince20: Using extra keyword arguments on `Field` is deprecated and will be removed. Use `json_schema_extra` instead. (Extra keys: 'example'). Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    patient_id: str = Field(
+
+api/schemas/provider.py:75
+  /home/ghostty/exl-Hackathon/api/schemas/provider.py:75: PydanticDeprecatedSince20: Using extra keyword arguments on `Field` is deprecated and will be removed. Use `json_schema_extra` instead. (Extra keys: 'example'). Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    hospital_id: str = Field(
+
+api/schemas/provider.py:80
+  /home/ghostty/exl-Hackathon/api/schemas/provider.py:80: PydanticDeprecatedSince20: Using extra keyword arguments on `Field` is deprecated and will be removed. Use `json_schema_extra` instead. (Extra keys: 'example'). Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    total_amount: float = Field(..., ge=0.0, example=1500.00)
+
+tests/test_policy_comparison.py::TestPolicyComparisonAPI::test_compare_validation_and_export
+  /home/ghostty/exl-Hackathon/api/routers/policy_comparison.py:67: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    return svc.compare_cross_payer(
+
+tests/test_policy_comparison.py::TestPolicyComparisonAPI::test_compare_validation_and_export
+tests/test_provider_api.py::TestTokenEndpoint::test_missing_fields_returns_422
+tests/test_provider_api.py::TestPushRecord::test_empty_bill_items_returns_422
+tests/test_provider_api.py::TestPushRecord::test_missing_required_field_returns_422
+  /home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/starlette/_exception_handler.py:59: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    response = await handler(conn, exc)  # type: ignore[arg-type]
+
+tests/test_provider_api.py: 12 warnings
+  /home/ghostty/exl-Hackathon/.venv/lib/python3.14/site-packages/pydantic/type_adapter.py:410: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    return self.validator.validate_python(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_policy_comparison.py::TestCrossPayerComparison::test_dollar_stats_deltas_ranks_and_policy_join
+FAILED tests/test_policy_comparison.py::TestCrossPayerComparison::test_payer_fallback_and_policy_only_rows
+FAILED tests/test_policy_comparison.py::TestCrossPayerComparison::test_ties_and_single_row_no_division_error
+FAILED tests/test_policy_comparison.py::TestPolicyComparisonAPI::test_compare_validation_and_export
+FAILED tests/test_provider_api.py::TestPushRecord::test_fraud_score_in_range
+FAILED tests/test_provider_api.py::TestPushRecord::test_multiple_pushes_generate_distinct_claim_ids
+FAILED tests/test_provider_api.py::TestGetRecord::test_get_own_record_returns_200
+FAILED tests/test_provider_api.py::TestGetRecord::test_get_record_has_claim_id
+================== 8 failed, 29 passed, 28 warnings in 1.65s ===================

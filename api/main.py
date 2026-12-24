@@ -51,6 +51,7 @@ from api.routers import health as health_router
 from api.routers import ws as ws_router
 from api.routers import provider as provider_router
 from api.routers import mrf as mrf_router
+from api.routers import policy_comparison as policy_comparison_router
 
 logger = logging.getLogger(__name__)
 
@@ -228,6 +229,7 @@ def create_app() -> FastAPI:
     # Third-Party Provider API (scoped under /api)
     app.include_router(provider_router.router, prefix="/api")
     app.include_router(mrf_router.router, prefix="/api")
+    app.include_router(policy_comparison_router.router, prefix="/api")
 
     # WebSocket endpoint for real-time push notifications
     app.include_router(ws_router.router)

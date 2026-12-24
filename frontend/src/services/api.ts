@@ -11,6 +11,11 @@ import {
   DeepAuditResponse,
   MRFFile,
   MRFQuality,
+  PayerPolicy,
+  PolicyCoverageRule,
+  ComparisonFilters,
+  CrossPayerComparisonResponse,
+  PolicyMatrixResponse,
 } from '../types';
 
 // In development, use relative URLs so the Vite proxy handles requests (no CORS).
@@ -197,6 +202,86 @@ export const mrfService = {
 
   async reprocess(fileId: string): Promise<unknown> {
     const res = await api.post(`/mrf/${fileId}/reprocess`);
+    return res.data;
+  },
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Cross-Payer Policy Comparison Service
+// ─────────────────────────────────────────────────────────────────────────────
+export interface CompareParams {
+  billing_code?: string;
+  drg_code?: string;
+  hospital_name?: string;
+  setting?: string;
+  payers?: string[];
+  benchmark_only?: boolean;
+  include_non_dollar?: boolean;
+}
+
+export const policyComparisonService = {
+  async listPolicies(params?: { payer_name?: string; plan_type?: string; is_active?: boolean }): Promise<PayerPolicy[]> {
+    const res = await api.get('/policies', { params });
+    return res.data;
+  },
+
+  async getPolicy(policyId: string): Promise<PayerPolicy> {
+    const res = await api.get(`/policies/${policyId}`);
+    return res.data;
+  },
+
+  async createPolicy(payload: Partial<PayerPolicy> & { payer_name: string; plan_name: string; coverage_rules?: PolicyCoverageRule[] }): Promise<PayerPolicy> {
+    const res = await api.post('/policies', payload);
+    return res.data;
+  },
+
+  async updatePolicy(policyId: string, payload: Partial<PayerPolicy>): Promise<PayerPolicy> {
+    const res = await api.put(`/policies/${policyId}`, payload);
+    return res.data;
+  },
+
+  async upsertRules(policyId: string, rules: PolicyCoverageRule[]): Promise<PayerPolicy> {
+    const res = await api.put(`/policies/${policyId}/rules`, { rules });
+    return res.data;
+  },
+
+  async getFilters(): Promise<ComparisonFilters> {
+    const res = await api.get('/policies/filters');
+    return res.data;
+  },
+
+  async compare(params: CompareParams): Promise<CrossPayerComparisonResponse> {
+    const query = new URLSearchParams();
+    if (params.billing_code) query.set('billing_code', params.billing_code);
+    if (params.drg_code) query.set('drg_code', params.drg_code);
+    if (params.hospital_name) query.set('hospital_name', params.hospital_name);
+    if (params.setting) query.set('setting', params.setting);
+    if (params.payers) params.payers.forEach(p => query.append('payers', p));
+    if (params.benchmark_only !== undefined) query.set('benchmark_only', String(params.benchmark_only));
+    if (params.include_non_dollar !== undefined) query.set('include_non_dollar', String(params.include_non_dollar));
+    const res = await api.get(`/policies/compare?${query.toString()}`);
+    return res.data;
+  },
+
+  async compareMatrix(policyIds: string[], billingCodes?: string[]): Promise<PolicyMatrixResponse> {
+    const res = await api.post('/policies/compare-matrix', {
+      policy_ids: policyIds,
+      billing_codes: billingCodes && billingCodes.length > 0 ? billingCodes : undefined,
+    });
+    return res.data;
+  },
+
+  async exportCsv(params: CompareParams): Promise<Blob> {
+    const query = new URLSearchParams();
+    if (params.billing_code) query.set('billing_code', params.billing_code);
+    if (params.drg_code) query.set('drg_code', params.drg_code);
+    if (params.hospital_name) query.set('hospital_name', params.hospital_name);
+    if (params.setting) query.set('setting', params.setting);
+    if (params.payers) params.payers.forEach(p => query.append('payers', p));
+    if (params.benchmark_only !== undefined) query.set('benchmark_only', String(params.benchmark_only));
+    if (params.include_non_dollar !== undefined) query.set('include_non_dollar', String(params.include_non_dollar));
+    query.set('format', 'csv');
+    const res = await api.get(`/policies/compare/export?${query.toString()}`, { responseType: 'blob' });
     return res.data;
   },
 };

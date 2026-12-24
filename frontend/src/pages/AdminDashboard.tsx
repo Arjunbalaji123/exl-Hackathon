@@ -10,6 +10,7 @@ import { SystemAnalytics } from '../components/admin/SystemAnalytics';
 import { StandardPricingManager } from '../components/admin/StandardPricingManager';
 import { ActivityLog } from '../components/admin/ActivityLog';
 import { MRFIngestion } from '../components/admin/MRFIngestion';
+import { PolicyComparison } from '../components/shared/PolicyComparison';
 import { Claim, User } from '../types';
 import {
   LayoutDashboard,
@@ -19,9 +20,10 @@ import {
   DollarSign,
   FileText,
   Database,
+  Scale,
 } from 'lucide-react';
 
-type AdminTab = 'overview' | 'users' | 'verifications' | 'pricing' | 'logs' | 'analytics' | 'mrf';
+type AdminTab = 'overview' | 'users' | 'verifications' | 'pricing' | 'logs' | 'analytics' | 'mrf' | 'policies';
 
 interface AdminDashboardProps {
   currentUser: User;
@@ -51,6 +53,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ currentUser }) =
     { id: 'verifications', label: 'Verification Queue', icon: ShieldCheck },
     { id: 'pricing', label: 'Code Pricing', icon: DollarSign },
     { id: 'mrf', label: 'MRF Ingestion', icon: Database },
+    { id: 'policies', label: 'Policy Comparison', icon: Scale },
     { id: 'logs', label: 'Audit Trail', icon: FileText },
   ] as const;
 
@@ -216,6 +219,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ currentUser }) =
             {activeTab === 'mrf' && (
               <div className="p-6 rounded-lg border shadow-sm" style={{ borderColor: 'var(--border)', background: 'var(--bg-secondary)' }}>
                 <MRFIngestion />
+              </div>
+            )}
+            {activeTab === 'policies' && (
+              <div className="p-6 rounded-lg border shadow-sm" style={{ borderColor: 'var(--border)', background: 'var(--bg-secondary)' }}>
+                <PolicyComparison currentUser={currentUser} />
               </div>
             )}
             {activeTab === 'logs' && (

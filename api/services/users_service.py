@@ -5,14 +5,17 @@ import hashlib
 import hmac
 import json
 import logging
+import os
 import time
 import uuid
 from typing import Any, List, Optional
 
 from fastapi import HTTPException, status
+
 from ledger.settings import get_settings
 
 logger = logging.getLogger(__name__)
+
 
 # ── JWT secret loaded from centralized settings (Pydantic-validated) ──────────
 def _get_jwt_secret() -> str:
@@ -29,6 +32,7 @@ def _get_jwt_secret() -> str:
         )
     return settings.jwt_secret_key
 
+
 # Token lifetime in seconds (24 hours)
 JWT_EXPIRY_SECONDS = 86_400
 
@@ -36,6 +40,7 @@ JWT_EXPIRY_SECONDS = 86_400
 # ─────────────────────────────────────────────────────────────────────────────
 # JWT helpers
 # ─────────────────────────────────────────────────────────────────────────────
+
 
 def encode_jwt(payload: dict) -> str:
     """Sign and encode a JWT with a 24-hour expiry."""
@@ -51,10 +56,10 @@ def encode_jwt(payload: dict) -> str:
         "exp": int(time.time()) + JWT_EXPIRY_SECONDS,
     }
     header = {"alg": "HS256", "typ": "JWT"}
-    header_json  = json.dumps(header,       separators=(",", ":"))
+    header_json = json.dumps(header, separators=(",", ":"))
     payload_json = json.dumps(full_payload, separators=(",", ":"))
 
-    header_b64  = base64.urlsafe_b64encode(header_json.encode()).decode().rstrip("=")
+    header_b64 = base64.urlsafe_b64encode(header_json.encode()).decode().rstrip("=")
     payload_b64 = base64.urlsafe_b64encode(payload_json.encode()).decode().rstrip("=")
 
     sig = hmac.new(
@@ -71,7 +76,9 @@ def decode_jwt(token: str) -> dict:
     try:
         parts = token.split(".")
         if len(parts) != 3:
-            logger.debug("JWT token has incorrect format (expected 3 parts, got %d)", len(parts))
+            logger.debug(
+                "JWT token has incorrect format (expected 3 parts, got %d)", len(parts)
+            )
             return {}
         header_b64, payload_b64, signature_b64 = parts
 
@@ -116,15 +123,17 @@ def decode_jwt(token: str) -> dict:
 # Password helpers — PBKDF2-HMAC-SHA256 with per-user salt
 # ─────────────────────────────────────────────────────────────────────────────
 
-_PBKDF2_ITERATIONS = 260_000   # NIST recommended minimum (2023)
-_PBKDF2_ALGO       = "sha256"
-_SALT_BYTES        = 32
+_PBKDF2_ITERATIONS = 260_000  # NIST recommended minimum (2023)
+_PBKDF2_ALGO = "sha256"
+_SALT_BYTES = 32
 
 
 def hash_password(password: str) -> str:
     """Return a salted PBKDF2-HMAC-SHA256 hash in 'pbkdf2:salt_hex:hash_hex' format."""
-    salt  = os.urandom(_SALT_BYTES)
-    dk    = hashlib.pbkdf2_hmac(_PBKDF2_ALGO, password.encode("utf-8"), salt, _PBKDF2_ITERATIONS)
+    salt = os.urandom(_SALT_BYTES)
+    dk = hashlib.pbkdf2_hmac(
+        _PBKDF2_ALGO, password.encode("utf-8"), salt, _PBKDF2_ITERATIONS
+    )
     return f"pbkdf2:{salt.hex()}:{dk.hex()}"
 
 
@@ -142,7 +151,7 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
         if hashed_password.startswith("pbkdf2:"):
             _, salt_hex, stored_hex = hashed_password.split(":", 2)
             salt = bytes.fromhex(salt_hex)
-            dk   = hashlib.pbkdf2_hmac(
+            dk = hashlib.pbkdf2_hmac(
                 _PBKDF2_ALGO,
                 plain_password.encode("utf-8"),
                 salt,
@@ -153,7 +162,9 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 
         if hashed_password.startswith("sha256:"):
             # Legacy format — still used by seeded demo users only
-            expected = "sha256:" + hashlib.sha256(plain_password.encode("utf-8")).hexdigest()
+            expected = (
+                "sha256:" + hashlib.sha256(plain_password.encode("utf-8")).hexdigest()
+            )
             return hmac.compare_digest(hashed_password, expected)
 
         return False
@@ -167,22 +178,23 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 # UsersService
 # ─────────────────────────────────────────────────────────────────────────────
 
+
 class UsersService:
     def __init__(self, db: Any) -> None:
         self._db = db
 
     def register(self, req: Any) -> dict:
-        user_id     = f"{req.user_type.upper()}-{uuid.uuid4().hex[:6]}"
+        user_id = f"{req.user_type.upper()}-{uuid.uuid4().hex[:6]}"
         is_verified = False if req.user_type == "hospital" else True
         password_hashed = hash_password(req.password)
 
         user_record = {
-            "user_id":       user_id,
-            "email":         req.email,
+            "user_id": user_id,
+            "email": req.email,
             "password_hash": password_hashed,
-            "user_type":     req.user_type,
-            "full_name":     req.full_name,
-            "is_verified":   is_verified,
+            "user_type": req.user_type,
+            "full_name": req.full_name,
+            "is_verified": is_verified,
         }
 
         success = self._db.insert_user(user_record)
@@ -192,20 +204,22 @@ class UsersService:
                 detail="A user with this email address already exists.",
             )
 
-        token = encode_jwt({
-            "user_id":   user_id,
-            "email":     req.email,
-            "user_type": req.user_type,
-        })
+        token = encode_jwt(
+            {
+                "user_id": user_id,
+                "email": req.email,
+                "user_type": req.user_type,
+            }
+        )
         return {
-            "success":     True,
-            "user_id":     user_id,
-            "email":       req.email,
-            "user_type":   req.user_type,
-            "full_name":   req.full_name,
+            "success": True,
+            "user_id": user_id,
+            "email": req.email,
+            "user_type": req.user_type,
+            "full_name": req.full_name,
             "is_verified": is_verified,
-            "token":       token,
-            "message":     "User registered successfully.",
+            "token": token,
+            "message": "User registered successfully.",
         }
 
     def login(self, req: Any) -> dict:
@@ -216,20 +230,22 @@ class UsersService:
                 detail="Invalid email or password.",
             )
 
-        token = encode_jwt({
-            "user_id":   user["user_id"],
-            "email":     user["email"],
-            "user_type": user["user_type"],
-        })
+        token = encode_jwt(
+            {
+                "user_id": user["user_id"],
+                "email": user["email"],
+                "user_type": user["user_type"],
+            }
+        )
         return {
-            "success":     True,
-            "user_id":     user["user_id"],
-            "email":       user["email"],
-            "user_type":   user["user_type"],
-            "full_name":   user["full_name"],
+            "success": True,
+            "user_id": user["user_id"],
+            "email": user["email"],
+            "user_type": user["user_type"],
+            "full_name": user["full_name"],
             "is_verified": user["is_verified"],
-            "token":       token,
-            "message":     "Login successful.",
+            "token": token,
+            "message": "Login successful.",
         }
 
     def list_users(self) -> List[dict]:
@@ -239,7 +255,7 @@ class UsersService:
         """Return paginated list of all users."""
         all_users = self._db.fetch_all_users()
         total = len(all_users)
-        paginated = all_users[skip:skip + limit]
+        paginated = all_users[skip : skip + limit]
         return {
             "total": total,
             "skip": skip,
@@ -252,9 +268,11 @@ class UsersService:
 
     def list_hospitals_paginated(self, skip: int, limit: int) -> dict:
         """Return paginated list of hospital users."""
-        all_hospitals = [u for u in self._db.fetch_all_users() if u["user_type"] == "hospital"]
+        all_hospitals = [
+            u for u in self._db.fetch_all_users() if u["user_type"] == "hospital"
+        ]
         total = len(all_hospitals)
-        paginated = all_hospitals[skip:skip + limit]
+        paginated = all_hospitals[skip : skip + limit]
         return {
             "total": total,
             "skip": skip,
